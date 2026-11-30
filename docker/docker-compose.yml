@@ -1,0 +1,41 @@
+services:
+  # NVIDIA CUDA GPU Console (auto-downloads weights from Hugging Face)
+  mobiusdm-console-cuda:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.cuda
+    ports:
+      - "8080:8080"
+    environment:
+      MOBIUSDM_MODEL: ${MOBIUSDM_MODEL:-MobiusQuant/MobiusDM-v2-Lite-4B}
+      MOBIUSDM_QUANT: ${MOBIUSDM_QUANT:-bf16}
+      MOBIUSDM_DEVICE: auto
+    volumes:
+      - hf_cache:/data/hf_cache
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  # AMD ROCm GPU Console (e.g. RX 7900 XTX)
+  mobiusdm-console-rocm:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.rocm
+    ports:
+      - "8080:8080"
+    environment:
+      MOBIUSDM_MODEL: ${MOBIUSDM_MODEL:-MobiusQuant/MobiusDM-v2-Lite-4B}
+      MOBIUSDM_QUANT: ${MOBIUSDM_QUANT:-bf16}
+      HIP_VISIBLE_DEVICES: "0"
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    volumes:
+      - hf_cache:/data/hf_cache
+
+volumes:
+  hf_cache:

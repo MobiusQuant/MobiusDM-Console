@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MobiusDM Console — Raw-OHLCV Deep-Think Web Workbench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="/static/lightweight-charts.min.js" defer></script>
+  <link rel="stylesheet" href="/static/styles.css?v=2" />
+</head>
+<body>
+  <div class="shell">
+    <!-- Calm Top Navigation Header (Brand, Model Status, Lang, API) -->
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">MobiusDM Console</span>
+        <span class="divider-v"></span>
+        <button id="modelBadgeBtn" class="runtime-btn mono" type="button" title="Model Manager">
+          <span id="runtimeDot" class="status-dot"></span>
+          <span id="runtimeMeta">CONNECTING...</span>
+        </button>
+      </div>
+
+      <div class="controls-group">
+        <button id="langBtn" class="btn-ghost mono" type="button">EN</button>
+        <a class="btn-ghost mono" href="/docs" target="_blank" rel="noopener">API</a>
+      </div>
+    </header>
+
+    <!-- Main Body: Slim 3-View Navigation Rail + Active View -->
+    <div class="app-body">
+      <nav class="nav-rail" aria-label="Primary Views">
+        <button class="rail-btn active" data-view="terminal" type="button">
+          <span class="rail-code mono">01</span>
+          <span class="rail-lbl" data-i18n="navTerminal">推演终端</span>
+        </button>
+        <button class="rail-btn" data-view="watchlist" type="button">
+          <span class="rail-code mono">02</span>
+          <span class="rail-lbl" data-i18n="navWatchlist">多币巡检</span>
+        </button>
+        <button class="rail-btn" data-view="models" type="button">
+          <span class="rail-code mono">03</span>
+          <span class="rail-lbl" data-i18n="navModels">模型管理</span>
+        </button>
+      </nav>
+
+      <!-- VIEW 01: Research & Deep-Think Terminal -->
+      <main id="view-terminal" class="view-pane active workspace">
+        <!-- Left: TradingView-Style Market Toolbar + Generous Candlestick Stage + Anchor Strip -->
+        <section class="pane-market">
+          <div class="subbar">
+            <div class="ticker-readout">
+              <!-- True Clickable Interactive Symbol Picker -->
+              <div class="sym-picker" id="symPicker">
+                <button id="symPickerBtn" class="sym-trigger mono" type="button" aria-haspopup="listbox" aria-expanded="false">
+                  <span id="symPickerText">ETHUSDT</span>
+                  <span class="sym-caret">▾</span>
+                </button>
+                <div id="symDropdown" class="sym-dropdown hidden" role="listbox">
+                  <div class="sym-search-row">
+                    <input id="symSearchInput" class="sym-search mono" type="text" placeholder="搜索或输入交易对回车 (如 PEPEUSDT)" spellcheck="false" autocomplete="off" />
+                  </div>
+                  <div id="symOptionGrid" class="sym-option-grid mono"></div>
+                </div>
+              </div>
+
+              <span id="chartClose" class="ticker-price mono">—</span>
+              <span id="chartDelta" class="ticker-delta mono">—</span>
+              <span id="feedStatus" class="feed-note mono">Raw OHLCV</span>
+            </div>
+
+            <div class="market-tools">
+              <select id="sourceSelect" class="select-compact mono" title="Market Data Source">
+                <option value="binance">Binance Live</option>
+                <option value="okx">OKX Live</option>
+                <option value="offline">Offline Replay</option>
+              </select>
+              <button id="refreshFeedBtn" class="tab-mini" type="button" data-i18n="refresh">刷新</button>
+              <span class="divider-v-sm"></span>
+              <div class="tf-group">
+                <button id="tf1hBtn" class="tab-mini active" type="button">1H</button>
+                <button id="tf15mBtn" class="tab-mini" type="button">15M</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-stage">
+            <div id="chartContainer" class="chart-canvas"></div>
+            <canvas id="fallbackCanvas" class="chart-canvas hidden"></canvas>
+            <div id="chartLegend" class="chart-legend mono"></div>
+          </div>
+
+          <div class="anchor-strip" aria-label="Raw OHLCV Market Anchor">
+            <div class="metric-col">
+              <span class="metric-k" data-i18n="rangePos">24H 区间分位</span>
+              <span id="mRangePos" class="metric-v mono">—</span>
+            </div>
+            <div class="metric-col">
+              <span class="metric-k" data-i18n="atr24">24H 均波幅</span>
+              <span id="mAtr24" class="metric-v mono">—</span>
+            </div>
+            <div class="metric-col">
+              <span class="metric-k" data-i18n="volRatio">6H/72H 量比</span>
+              <span id="mVolRatio" class="metric-v mono">—</span>
+            </div>
+            <div class="metric-col">
+              <span class="metric-k" data-i18n="body1h">末棒实体</span>
+              <span id="mBody1h" class="metric-v mono">—</span>
+            </div>
+            <div class="metric-col">
+              <span class="metric-k" data-i18n="m15Delta">近1H(15M)</span>
+              <span id="m15Delta" class="metric-v mono">—</span>
+            </div>
+            <div class="metric-col">
+              <span class="metric-k" data-i18n="m15Range">15M 振幅倍数</span>
+              <span id="m15Range" class="metric-v mono">—</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right: Ergonomic Action Bar + High-Contrast Verdict + Progress + Probabilities + Fluid Stream -->
+        <aside class="pane-inspector">
+          <!-- Primary Ergonomic Action Header (Right above the output area!) -->
+          <div class="action-dock">
+            <button id="runBtn" class="btn-run-hero" type="button">
+              <span class="run-dot" id="runDot"></span>
+              <span id="runBtnLabel">启动 ETHUSDT 深度推演</span>
+            </button>
+            <div class="dock-telemetry mono">
+              <span id="streamTimer">0.0s</span>
+              <span class="dot-sep">·</span>
+              <span id="streamTokens">0 tok</span>
+              <span class="dot-sep">·</span>
+              <span id="streamSpeed">— tok/s</span>
+            </div>
+          </div>
+
+          <!-- Live Token Progress Bar -->
+          <div id="progressWrap" class="progress-wrap">
+            <div class="progress-meta mono">
+              <span id="progressStage" class="muted" data-i18n="stageIdle">待机 · 点击上方按钮启动裸K线深度推演</span>
+              <span id="progressPct" class="muted">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- High-Contrast Human-Readable Verdict Callout -->
+          <div id="verdictHeader" class="verdict-banner state-idle">
+            <div class="verdict-top">
+              <div class="verdict-title-wrap">
+                <span id="verdictBadge" class="verdict-badge mono" data-i18n="verdictBadgeIdle">等待推演</span>
+                <div id="vAction" class="verdict-headline" data-i18n="verdictIdleTitle">尚未生成交易裁决</div>
+                <div id="vSide" class="verdict-sub" data-i18n="verdictIdleSub">模型将综合 1H / 15M 原始裸 K 线结构，输出多空胜率、净期望收益与风控挂单价位。</div>
+              </div>
+            </div>
+
+            <div class="verdict-numbers">
+              <div class="vnum">
+                <span class="metric-k" data-i18n="expectedNetR">预期净收益</span>
+                <span id="vEv" class="mono">—</span>
+              </div>
+              <div class="vnum">
+                <span class="metric-k" data-i18n="winProb">1:1.5 校准胜率</span>
+                <span id="vProb" class="mono">—</span>
+              </div>
+              <div class="vnum">
+                <span class="metric-k" data-i18n="stopLoss">标准止损</span>
+                <span id="vSl" class="mono short-txt">—</span>
+              </div>
+              <div class="vnum">
+                <span class="metric-k" data-i18n="takeProfit">标准止盈</span>
+                <span id="vTp" class="mono long-txt">—</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Above-the-Fold 48H & 12H Win-Rate Matrix -->
+          <div class="prob-compact">
+            <div class="prob-compact-head">
+              <span class="section-title" data-i18n="probTitle">48H / 12H 双周期胜率分布</span>
+              <span class="prob-legend mono">
+                <span class="long-txt">■ LONG</span>
+                <span class="short-txt">■ SHORT</span>
+              </span>
+            </div>
+            <div class="prob-cols">
+              <div class="prob-col">
+                <div class="prob-mini-row" data-tier="p_1r">
+                  <span class="pm-lbl mono">48H 1:1</span>
+                  <div class="pm-bars">
+                    <div class="bar-track bar-long"><div class="bar-fill" style="width:0%"></div></div>
+                    <div class="bar-track bar-short"><div class="bar-fill" style="width:0%"></div></div>
+                  </div>
+                  <span class="pm-nums mono">— / —</span>
+                </div>
+                <div class="prob-mini-row highlight" data-tier="p_15r">
+                  <span class="pm-lbl mono">48H 1:1.5</span>
+                  <div class="pm-bars">
+                    <div class="bar-track bar-long"><div class="bar-fill" style="width:0%"></div></div>
+                    <div class="bar-track bar-short"><div class="bar-fill" style="width:0%"></div></div>
+                  </div>
+                  <span class="pm-nums mono">— / —</span>
+                </div>
+                <div class="prob-mini-row" data-tier="p_2r">
+                  <span class="pm-lbl mono">48H 1:2</span>
+                  <div class="pm-bars">
+                    <div class="bar-track bar-long"><div class="bar-fill" style="width:0%"></div></div>
+                    <div class="bar-track bar-short"><div class="bar-fill" style="width:0%"></div></div>
+                  </div>
+                  <span class="pm-nums mono">— / —</span>
+                </div>
+              </div>
+
+              <div class="prob-col">
+                <div class="prob-mini-row" data-tier="p12_1r">
+                  <span class="pm-lbl mono">12H 1:1</span>
+                  <div class="pm-bars">
+                    <div class="bar-track bar-long"><div class="bar-fill" style="width:0%"></div></div>
+                    <div class="bar-track bar-short"><div class="bar-fill" style="width:0%"></div></div>
+                  </div>
+                  <span class="pm-nums mono">— / —</span>
+                </div>
+                <div class="prob-mini-row" data-tier="p12_15r">
+                  <span class="pm-lbl mono">12H 1:1.5</span>
+                  <div class="pm-bars">
+                    <div class="bar-track bar-long"><div class="bar-fill" style="width:0%"></div></div>
+                    <div class="bar-track bar-short"><div class="bar-fill" style="width:0%"></div></div>
+                  </div>
+                  <span class="pm-nums mono">— / —</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stream View Toggle (Fluid Analysis vs Raw JSON) -->
+          <div class="stream-bar">
+            <div class="stream-tabs" role="tablist">
+              <button class="itab active" data-tab="stream" type="button" data-i18n="tabStream">深度推演与研判</button>
+              <button class="itab" data-tab="json" type="button" data-i18n="tabJson">结构化 JSON</button>
+            </div>
+            <button id="copyJsonBtn" class="btn-link mono hidden" type="button" data-i18n="copy">复制 JSON</button>
+          </div>
+
+          <!-- Free-Form Natural Streaming Body -->
+          <div id="inspectorBody" class="inspector-body">
+            <div id="tab-stream" class="tab-panel active">
+              <div id="streamEmptyState" class="empty-prompt" data-i18n="emptyStream">
+                点击上方「启动深度推演」，实时观看模型从原始裸 K 线逐字展开推理并输出完整研判。
+              </div>
+
+              <details id="thinkDrawer" class="think-drawer hidden" open>
+                <summary class="think-summary">
+                  <span class="think-indicator" id="thinkIndicator"></span>
+                  <span id="thinkSummaryText" class="think-summary-lbl">深度思考中...</span>
+                  <span class="think-chevron mono">▾</span>
+                </summary>
+                <div id="thinkProse" class="think-prose"></div>
+              </details>
+
+              <article id="reportProse" class="report-prose hidden"></article>
+
+              <!-- Live Stage-3 Status Pill directly under report while locking decision JSON -->
+              <div id="lockingNotice" class="locking-notice mono hidden">
+                <span class="locking-dot"></span>
+                <span id="lockingText">正在锁定裁决与 48H/12H 胜率矩阵...</span>
+              </div>
+            </div>
+
+            <div id="tab-json" class="tab-panel">
+              <pre id="jsonOutput" class="code-view mono">// Awaiting &lt;decision_json&gt;...</pre>
+            </div>
+          </div>
+        </aside>
+      </main>
+
+      <!-- VIEW 02: Multi-Symbol Watchlist Scanner -->
+      <section id="view-watchlist" class="view-pane page-scroll">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title" data-i18n="wlTitle">多币种批量巡检看板</h1>
+            <p class="page-sub" data-i18n="wlSub">顺序对多个交易对执行裸 K 线深度推演，点击任意行即可在终端查看完整 K 线挂单与思考过程。</p>
+          </div>
+          <div class="page-actions">
+            <input id="wlSymbolsInput" class="input-wide mono" value="ETHUSDT, BTCUSDT, SOLUSDT, BNBUSDT, XRPUSDT, DOGEUSDT" />
+            <button id="runWlBtn" class="btn-primary" type="button" data-i18n="wlRun">开始巡检</button>
+          </div>
+        </div>
+        <div id="wlProgress" class="progress-bar-row mono muted" data-i18n="wlIdle">待机中 · 输入币种列表后点击「开始巡检」。</div>
+        <div class="table-wrap">
+          <table class="data-table mono">
+            <thead>
+              <tr>
+                <th>SYMBOL</th>
+                <th data-i18n="colVerdict">裁决建议</th>
+                <th data-i18n="colDir">方向</th>
+                <th>48H 1:1.5</th>
+                <th>NET EV</th>
+                <th>STOP LOSS</th>
+                <th>TAKE PROFIT</th>
+                <th>LATENCY</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="wlTableBody">
+              <tr><td colspan="9" class="muted" data-i18n="wlEmpty">暂无巡检结果。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 03: In-Browser Model Manager & API Snippets -->
+      <section id="view-models" class="view-pane page-scroll">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title" data-i18n="mdTitle">模型管理与 API 接入</h1>
+            <p class="page-sub" data-i18n="mdSub">直接在 Web 界面完成 MobiusDM-v2-Lite-4B 权重下载、BF16/4-bit/8-bit 加载与显存释放，无需命令行操作。</p>
+          </div>
+          <div class="page-actions">
+            <button id="unloadModelBtn" class="btn-ghost mono" type="button" data-i18n="mdUnload">卸载释放显存</button>
+          </div>
+        </div>
+
+        <div class="anchor-strip models-strip">
+          <div class="metric-col">
+            <span class="metric-k">STATE</span>
+            <span id="mdState" class="metric-v mono">—</span>
+          </div>
+          <div class="metric-col">
+            <span class="metric-k">ACTIVE MODEL</span>
+            <span id="mdActive" class="metric-v mono">—</span>
+          </div>
+          <div class="metric-col">
+            <span class="metric-k">PRECISION / DEVICE</span>
+            <span id="mdQuantDev" class="metric-v mono">—</span>
+          </div>
+          <div class="metric-col">
+            <span class="metric-k">GPU / HARDWARE</span>
+            <span id="mdHardware" class="metric-v mono">—</span>
+          </div>
+          <div class="metric-col">
+            <span class="metric-k">VRAM ALLOC / TOTAL</span>
+            <span id="mdVram" class="metric-v mono">—</span>
+          </div>
+          <div class="metric-col">
+            <span class="metric-k">ARCHITECTURE</span>
+            <span id="mdPatcher" class="metric-v mono">65 Soft Tokens · Single 4B</span>
+          </div>
+        </div>
+
+        <div id="mdErrorBanner" class="error-banner mono hidden"></div>
+
+        <div class="models-grid">
+          <div class="models-col">
+            <div class="section-head">
+              <span class="section-title" data-i18n="mdLoadTitle">加载模型（Hugging Face 仓库或本地目录）</span>
+            </div>
+
+            <div class="form-row">
+              <label class="form-lbl" data-i18n="mdSourceLbl">模型仓库 ID 或本地权重目录</label>
+              <input id="mdModelInput" class="input-full mono" value="MobiusQuant/MobiusDM-v2-Lite-4B" spellcheck="false" />
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-row">
+                <label class="form-lbl" data-i18n="mdQuantLbl">加载精度 / 量化模式</label>
+                <select id="mdQuantSelect" class="select-full mono">
+                  <option value="bf16">BF16 (~8.4 GB VRAM, Recommended)</option>
+                  <option value="4bit">4-bit NF4 (~4.4 GB VRAM, 8GB GPU)</option>
+                  <option value="8bit">8-bit (~5.6 GB VRAM)</option>
+                  <option value="fp16">FP16 (~8.4 GB VRAM)</option>
+                  <option value="fp32">FP32 (CPU / High-Memory)</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label class="form-lbl" data-i18n="mdDeviceLbl">计算设备</label>
+                <select id="mdDeviceSelect" class="select-full mono">
+                  <option value="auto">Auto (Prefer GPU)</option>
+                  <option value="cuda:0">GPU 0 (cuda:0)</option>
+                  <option value="cpu">CPU</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button id="loadModelBtn" class="btn-primary" type="button" data-i18n="mdLoadBtn">下载并加载模型</button>
+            </div>
+
+            <div class="preset-section">
+              <div class="section-head">
+                <span class="section-title" data-i18n="mdPresetsTitle">官方开源版本与已发现本地权重</span>
+              </div>
+              <div id="presetList" class="preset-list"></div>
+            </div>
+          </div>
+
+          <div class="models-col">
+            <div class="section-head">
+              <span class="section-title" data-i18n="mdApiTitle">REST 与 SSE 流式接口调用代码</span>
+            </div>
+            <pre id="apiSnippetBox" class="code-view mono"></pre>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Persistent Bottom App Footer -->
+    <footer class="app-footer mono">
+      <div class="footer-left">
+        <span>MobiusDM Console</span>
+        <span class="dot-sep">·</span>
+        <span data-i18n="footerDesc">原生裸K线多模态量化推演工作台（零外部技术指标）</span>
+      </div>
+      <div class="footer-right">
+        <span data-i18n="footerDisclaimer">仅供量化研究与技术交流，不构成投资建议</span>
+        <span class="dot-sep">·</span>
+        <span>MIT License</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="/static/app.js?v=3"></script>
+</body>
+</html>

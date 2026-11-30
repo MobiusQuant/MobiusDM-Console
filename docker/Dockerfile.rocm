@@ -1,0 +1,18 @@
+FROM rocm/pytorch:rocm6.2.4_ubuntu22.04_py3.10_pytorch_release_2.3.0
+
+WORKDIR /app
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    HIP_VISIBLE_DEVICES=0 \
+    HF_HOME=/data/hf_cache
+
+COPY pyproject.toml requirements.txt README.md LICENSE app.py ./
+COPY mobiusdm_console ./mobiusdm_console
+COPY examples ./examples
+
+RUN pip install --upgrade pip && \
+    pip install --no-deps -e . && \
+    pip install fastapi uvicorn[standard] pydantic httpx transformers safetensors accelerate huggingface-hub
+
+EXPOSE 8080
+CMD ["python", "app.py"]

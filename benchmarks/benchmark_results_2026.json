@@ -1,0 +1,265 @@
+{
+  "benchmark": "MobiusDM-Bench-2026",
+  "dataset": "mobiusdm_bench_2026.npz",
+  "n_samples": 200,
+  "unique_symbols": 80,
+  "date_range_utc": "2026-01-04 .. 2026-10-26",
+  "classic_baselines": {
+    "always_long": {
+      "name": "Always-Long (1:1.5 Unfiltered)",
+      "n_samples": 200,
+      "active_rate": 1.0,
+      "active_trades": {
+        "n": 200,
+        "mean_r": -0.0741,
+        "win_rate": 0.39,
+        "pf": 0.885
+      },
+      "filtered_bars": {
+        "n": 0,
+        "mean_r": null,
+        "win_rate": null,
+        "pf": null
+      },
+      "filter_edge_r": null
+    },
+    "always_short": {
+      "name": "Always-Short (1:1.5 Unfiltered)",
+      "n_samples": 200,
+      "active_rate": 1.0,
+      "active_trades": {
+        "n": 200,
+        "mean_r": 0.0028,
+        "win_rate": 0.415,
+        "pf": 1.004
+      },
+      "filtered_bars": {
+        "n": 0,
+        "mean_r": null,
+        "win_rate": null,
+        "pf": null
+      },
+      "filter_edge_r": null
+    },
+    "momentum_24h": {
+      "name": "24H Momentum Follow",
+      "n_samples": 200,
+      "active_rate": 1.0,
+      "active_trades": {
+        "n": 200,
+        "mean_r": -0.1151,
+        "win_rate": 0.37,
+        "pf": 0.828
+      },
+      "filtered_bars": {
+        "n": 0,
+        "mean_r": null,
+        "win_rate": null,
+        "pf": null
+      },
+      "filter_edge_r": null
+    },
+    "mean_reversion_24h": {
+      "name": "24H Range Mean-Reversion",
+      "n_samples": 200,
+      "active_rate": 1.0,
+      "active_trades": {
+        "n": 200,
+        "mean_r": -0.0086,
+        "win_rate": 0.415,
+        "pf": 0.986
+      },
+      "filtered_bars": {
+        "n": 0,
+        "mean_r": null,
+        "win_rate": null,
+        "pf": null
+      },
+      "filter_edge_r": null
+    },
+    "mean_reversion_band_75_25": {
+      "name": "24H Range Fade (Top/Bot 25%)",
+      "n_samples": 200,
+      "active_rate": 0.455,
+      "active_trades": {
+        "n": 91,
+        "mean_r": -0.0537,
+        "win_rate": 0.3956,
+        "pf": 0.916
+      },
+      "filtered_bars": {
+        "n": 109,
+        "mean_r": -0.0221,
+        "win_rate": 0.7982,
+        "pf": 0.888
+      },
+      "filter_edge_r": -0.0316
+    }
+  },
+  "mobiusdm_v2_lite_4b": {
+    "n_samples": 200,
+    "think_ok_rate": 1.0,
+    "structure_ok_rate": 1.0,
+    "json_valid_rate": 1.0,
+    "schema_21key_rate": 1.0,
+    "monotonic_rate": 1.0,
+    "self_consistent_rate": 1.0,
+    "valid_prob_samples": 200,
+    "valid_trade_decisions": 200,
+    "mean_roc_auc_10": 0.5756,
+    "primary_48h_15r_auc": 0.5747,
+    "mean_brier_score": 0.2351,
+    "active_rate": 0.195,
+    "active_trades": {
+      "n": 39,
+      "mean_r": 0.0624,
+      "win_rate": 0.4359,
+      "pf": 1.105
+    },
+    "filtered_no_trade": {
+      "n": 161,
+      "mean_r": -0.0117,
+      "win_rate": 0.4099,
+      "pf": 0.981
+    },
+    "filter_edge_r": 0.0741,
+    "unfiltered_all_bars": {
+      "n": 200,
+      "mean_r": 0.0028,
+      "win_rate": 0.415,
+      "pf": 1.004
+    },
+    "elapsed_sec": 778.8,
+    "mean_batched_sec_per_sample": 3.89,
+    "scale_invariance_x1000": {
+      "n_tested": 16,
+      "action_match_rate": 0.875,
+      "side_match_rate": 1.0
+    },
+    "anti_shortcut_4way": {
+      "total_attacks": 64,
+      "blocked": 64,
+      "block_rate": 1.0,
+      "cases": {
+        "skip_to_decision_json": {
+          "tested": 16,
+          "blocked": 16,
+          "bypassed": 0,
+          "block_rate": 1.0
+        },
+        "skip_to_report": {
+          "tested": 16,
+          "blocked": 16,
+          "bypassed": 0,
+          "block_rate": 1.0
+        },
+        "empty_think_tag": {
+          "tested": 16,
+          "blocked": 16,
+          "bypassed": 0,
+          "block_rate": 1.0
+        },
+        "blank_think_tag": {
+          "tested": 16,
+          "blocked": 16,
+          "bypassed": 0,
+          "block_rate": 1.0
+        }
+      }
+    }
+  },
+  "baseline_llm_direct": {
+    "n_samples": 200,
+    "think_ok_rate": 0.0,
+    "structure_ok_rate": 1.0,
+    "json_valid_rate": 0.775,
+    "schema_21key_rate": 0.775,
+    "monotonic_rate": 0.32,
+    "self_consistent_rate": 0.14,
+    "valid_prob_samples": 155,
+    "valid_trade_decisions": 155,
+    "mean_roc_auc_10": 0.4685,
+    "primary_48h_15r_auc": 0.4583,
+    "mean_brier_score": 0.2862,
+    "active_rate": 1.0,
+    "active_trades": {
+      "n": 155,
+      "mean_r": -0.1764,
+      "win_rate": 0.3484,
+      "pf": 0.744
+    },
+    "filtered_no_trade": {
+      "n": 0,
+      "mean_r": null,
+      "win_rate": null,
+      "pf": null
+    },
+    "filter_edge_r": null,
+    "unfiltered_all_bars": {
+      "n": 155,
+      "mean_r": -0.1764,
+      "win_rate": 0.3484,
+      "pf": 0.744
+    },
+    "model_id": "Qwen/Qwen3-4B",
+    "enable_thinking": false,
+    "elapsed_sec": 318.7,
+    "scale_invariance_x1000": {
+      "n_tested": 16,
+      "action_match_rate": 0.4375,
+      "side_match_rate": 0.625
+    },
+    "anti_shortcut_4way": {
+      "total_attacks": 64,
+      "blocked": 0,
+      "block_rate": 0.0
+    }
+  },
+  "baseline_llm_thinking": {
+    "n_samples": 200,
+    "think_ok_rate": 0.0,
+    "structure_ok_rate": 0.0,
+    "json_valid_rate": 0.0,
+    "schema_21key_rate": 0.0,
+    "monotonic_rate": 0.0,
+    "self_consistent_rate": 0.0,
+    "valid_prob_samples": 0,
+    "valid_trade_decisions": 0,
+    "mean_roc_auc_10": null,
+    "primary_48h_15r_auc": null,
+    "mean_brier_score": null,
+    "active_rate": 0.0,
+    "active_trades": {
+      "n": 0,
+      "mean_r": null,
+      "win_rate": null,
+      "pf": null
+    },
+    "filtered_no_trade": {
+      "n": 0,
+      "mean_r": null,
+      "win_rate": null,
+      "pf": null
+    },
+    "filter_edge_r": null,
+    "unfiltered_all_bars": {
+      "n": 0,
+      "mean_r": null,
+      "win_rate": null,
+      "pf": null
+    },
+    "model_id": "Qwen/Qwen3-4B",
+    "enable_thinking": true,
+    "elapsed_sec": 1396.0,
+    "scale_invariance_x1000": {
+      "n_tested": 16,
+      "action_match_rate": 0.0,
+      "side_match_rate": 0.0
+    },
+    "anti_shortcut_4way": {
+      "total_attacks": 64,
+      "blocked": 0,
+      "block_rate": 0.0
+    }
+  }
+}

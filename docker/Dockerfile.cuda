@@ -1,0 +1,17 @@
+FROM pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime
+
+WORKDIR /app
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    HF_HOME=/data/hf_cache
+
+COPY pyproject.toml requirements.txt README.md LICENSE app.py ./
+COPY mobiusdm_console ./mobiusdm_console
+COPY examples ./examples
+
+RUN pip install --upgrade pip && \
+    pip install --no-deps -e . && \
+    pip install fastapi uvicorn[standard] pydantic httpx transformers safetensors accelerate huggingface-hub bitsandbytes
+
+EXPOSE 8080
+CMD ["python", "app.py"]
