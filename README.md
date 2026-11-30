@@ -116,8 +116,8 @@ python benchmarks/run_benchmark.py \
 ### Option 1: Launch Locally
 
 ```bash
-git clone https://github.com/MobiusQuant/mobiusdm-console.git
-cd mobiusdm-console
+git clone https://github.com/MobiusQuant/MobiusDM-Console.git
+cd MobiusDM-Console
 pip install -e ".[gpu]"
 # Optional: for 6–8 GB GPUs using 4-bit / 8-bit quantization:
 # pip install -e ".[gpu,quant]"
@@ -160,7 +160,7 @@ Visit `http://localhost:8080/docs` while running for interactive REST & SSE API 
 
 ## Roadmap
 
-- **Current Release (`v2-Lite` — Pure Raw K-Line Mode)**: End-to-end single-coin raw OHLCV reasoning with zero external indicators, ~30s local inference, and full Web workbench (`mobiusdm-console`).
+- **Current Release (`v2-Lite` — Pure Raw K-Line Mode)**: End-to-end single-coin raw OHLCV reasoning with zero external indicators, ~30s local inference, and full Web workbench (`MobiusDM-Console`).
 - **Next Phase (In Active Development — Indicator Expert Mode)**: We are actively building the **Indicator Expert Mode**, introducing specialized quantitative indicator experts on top of our pure K-line foundation to enable multi-perspective confluence analysis, customizable strategy styles, and richer market regime coverage.
 
 ---

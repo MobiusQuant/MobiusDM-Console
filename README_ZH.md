@@ -116,8 +116,8 @@ python benchmarks/run_benchmark.py \
 ### 方式一：本地启动全 Web 工作台
 
 ```bash
-git clone https://github.com/MobiusQuant/mobiusdm-console.git
-cd mobiusdm-console
+git clone https://github.com/MobiusQuant/MobiusDM-Console.git
+cd MobiusDM-Console
 pip install -e ".[gpu]"
 # 如在 6–8 GB 显存显卡上使用 4-bit / 8-bit 量化，可额外安装：
 # pip install -e ".[gpu,quant]"
@@ -160,7 +160,7 @@ docker compose -f docker/docker-compose.yml up mobiusdm-console-rocm   # AMD ROC
 
 ## 下一步规划
 
-- **当前版本（`v2-Lite` · 纯裸 K 线模式）**：聚焦零外部指标的纯裸 K 线端到端深度推演，30 秒级本地响应，配套全 Web 工作台 `mobiusdm-console`。
+- **当前版本（`v2-Lite` · 纯裸 K 线模式）**：聚焦零外部指标的纯裸 K 线端到端深度推演，30 秒级本地响应，配套全 Web 工作台 `MobiusDM-Console`。
 - **下一阶段（正在构建 · 指标专家模式）**：我们正在推进**指标专家模式**的研发——在当前纯裸 K 线感知底座之上，引入专业量化指标专家模块进行多维协同研判，进一步拓展复杂行情适应力与多策略视角。
 
 ---
