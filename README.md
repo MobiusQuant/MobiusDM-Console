@@ -168,4 +168,4 @@ Visit `http://localhost:8080/docs` while running for interactive REST & SSE API 
 ## Disclaimer & License
 
 - **Research & Educational Use Only**: `MobiusDM Console` and `MobiusDM-v2-Lite-4B` are open-source quantitative research tools. Historical out-of-sample results do not guarantee future performance. Not financial advice.
-- **License**: Released under the [MIT License](LICENSE).
+- **License**: Released under the [Apache License 2.0](LICENSE).

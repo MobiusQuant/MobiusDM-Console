@@ -1,5 +1,5 @@
 ---
-license: mit
+license: apache-2.0
 language:
   - zh
   - en
@@ -27,7 +27,7 @@ tags:
 
 <p align="center">
   <a href="https://www.mobiusquant.ai"><img src="https://img.shields.io/badge/Website-mobiusquant.ai-161b22?style=flat-square&logo=googlechrome&logoColor=2dd4bf" alt="Website" /></a>
-  <a href="https://github.com/MobiusQuant/MobiusDM-Console"><img src="https://img.shields.io/badge/GitHub-MobiusDM--Console-161b22?style=flat-square&logo=github&logoColor=ffffff" alt="GitHub" /></a>
+  <a href="https://github.com/MobiusQuant/mobiusdm-console"><img src="https://img.shields.io/badge/GitHub-mobiusdm--console-161b22?style=flat-square&logo=github&logoColor=ffffff" alt="GitHub" /></a>
   <a href="https://discord.com/invite/eYR75gBq6Z"><img src="https://img.shields.io/badge/Discord-Join%20Community-161b22?style=flat-square&logo=discord&logoColor=5865F2" alt="Discord" /></a>
   <a href="https://t.me/+QsEYULjEJB8wZmVk"><img src="https://img.shields.io/badge/Telegram-Join%20Group-161b22?style=flat-square&logo=telegram&logoColor=26A5E4" alt="Telegram" /></a>
   <a href="https://x.com/MobiusQuantAI"><img src="https://img.shields.io/badge/X-@MobiusQuantAI-161b22?style=flat-square&logo=x&logoColor=ffffff" alt="X" /></a>
@@ -75,7 +75,7 @@ Join **MobiusQuant** to discuss local deployment, share benchmark & live-market 
 - **~30 Seconds End-to-End Deep-Think**: Generates full multi-step reasoning, quantitative report, and 21-field structured decision in **~30 seconds** (`~34s` native BF16 on a single consumer GPU; `~12–15s` with inference engines like vLLM; `<4s/coin` batched), with **real-time token-by-token streaming** from the very first second.
 - **Pure Raw K-Line Perception (Single-Coin Ready)**: Works directly on raw `1H` + `15M` OHLCV candles of any single asset—no external indicator preprocessing and no BTC dependency required. Scale-invariant across price magnitudes.
 - **Calibrated Dual-Horizon Win Rates & Disciplined Risk Filtering**: Predicts monotonic win probabilities across both **48H** (`1:1`, `1:1.5`, `1:2`) and **12H** (`1:1`, `1:1.5`) horizons, deducts estimated round-trip fee drag, and actively filters low-edge chop with `NO_TRADE` instead of over-trading.
-- **Full Web Workbench Out of the Box**: Pair directly with [`MobiusDM-Console`](https://github.com/MobiusQuant/MobiusDM-Console) for interactive candlestick charts with auto-plotted Entry / SL / TP lines, live streaming prose in **English or Chinese**, multi-symbol watchlist scanning, and REST/SSE APIs.
+- **Full Web Workbench Out of the Box**: Pair directly with [`mobiusdm-console`](https://github.com/MobiusQuant/mobiusdm-console) for interactive candlestick charts with auto-plotted Entry / SL / TP lines, live streaming prose in **English or Chinese**, multi-symbol watchlist scanning, and REST/SSE APIs.
 
 ---
 
@@ -97,7 +97,7 @@ Many quantitative researchers and individual traders run models locally on consu
 
 ## Blind Out-of-Sample Benchmark (`MobiusDM-Bench-2026`)
 
-We release a public reproducible benchmark — **`MobiusDM-Bench-2026`** ([`benchmarks/mobiusdm_bench_2026.npz`](https://github.com/MobiusQuant/MobiusDM-Console/tree/main/benchmarks), `1.17 MB`, **`N = 200` strictly unseen 2026 real crypto snapshots across `80` pairs**, `2026-01-04 .. 2026-10-26`) with our one-command evaluation script [`benchmarks/run_benchmark.py`](https://github.com/MobiusQuant/MobiusDM-Console/blob/main/benchmarks/run_benchmark.py).
+We release a public reproducible benchmark — **`MobiusDM-Bench-2026`** ([`benchmarks/mobiusdm_bench_2026.npz`](https://github.com/MobiusQuant/mobiusdm-console/tree/main/benchmarks), `1.17 MB`, **`N = 200` strictly unseen 2026 real crypto snapshots across `80` pairs**, `2026-01-04 .. 2026-10-26`) with our one-command evaluation script [`benchmarks/run_benchmark.py`](https://github.com/MobiusQuant/mobiusdm-console/blob/main/benchmarks/run_benchmark.py).
 
 All models and rules below were evaluated on the **exact same 200 unseen 2026 bars** under identical `1.5 ATR` stop-loss, `1:1.5` primary take-profit, and round-trip fee rules:
 
@@ -120,7 +120,7 @@ All models and rules below were evaluated on the **exact same 200 unseen 2026 ba
 
 ```bash
 # Reproduce every number locally
-git clone https://github.com/MobiusQuant/MobiusDM-Console.git && cd MobiusDM-Console
+git clone https://github.com/MobiusQuant/mobiusdm-console.git && cd mobiusdm-console
 python benchmarks/run_benchmark.py --dataset benchmarks/mobiusdm_bench_2026.npz \
   --model MobiusQuant/MobiusDM-v2-Lite-4B --baseline-llm Qwen/Qwen3-4B
 ```
@@ -130,13 +130,13 @@ python benchmarks/run_benchmark.py --dataset benchmarks/mobiusdm_bench_2026.npz 
 ## Quick Start
 
 > [!NOTE]
-> Because `MobiusDM-v2-Lite-4B` reads raw OHLCV candle tensors directly alongside text, please run it via the official [`MobiusDM-Console`](https://github.com/MobiusQuant/MobiusDM-Console) Web Workbench or Python SDK rather than bare text-only `transformers.pipeline`.
+> Because `MobiusDM-v2-Lite-4B` reads raw OHLCV candle tensors directly alongside text, please run it via the official [`mobiusdm-console`](https://github.com/MobiusQuant/mobiusdm-console) Web Workbench or Python SDK rather than bare text-only `transformers.pipeline`.
 
-### Option 1: Launch the Full Web Workbench (`MobiusDM-Console`)
+### Option 1: Launch the Full Web Workbench (`mobiusdm-console`)
 
 ```bash
-git clone https://github.com/MobiusQuant/MobiusDM-Console.git
-cd MobiusDM-Console
+git clone https://github.com/MobiusQuant/mobiusdm-console.git
+cd mobiusdm-console
 pip install -e ".[gpu]"
 
 MOBIUSDM_MODEL=MobiusQuant/MobiusDM-v2-Lite-4B python app.py
@@ -175,9 +175,9 @@ print(result["decision"])   # Parsed 21-field trade plan & 48H/12H win probabili
 | `PASS` | `+0.05R ~ +0.10R` | `1.0x` | `long` / `short` | Standard confirmed entry with synchronized SL/TP |
 | `STRONG` | `≥ +0.10R` | `1.5x` | `long` / `short` | High-conviction entry with strict stop discipline |
 
-### Example Output (English View via `MobiusDM-Console`)
+### Example Output (English View via `mobiusdm-console`)
 
-*(Underlying reasoning tokens are natively trained in Chinese; `MobiusDM-Console` renders real-time lossless English output while preserving every model number verbatim.)*
+*(Underlying reasoning tokens are natively trained in Chinese; `mobiusdm-console` renders real-time lossless English output while preserving every model number verbatim.)*
 
 ```text
 <mobius_think>
@@ -230,7 +230,7 @@ Risk Assessment & Execution Discipline: expected net R +0.0016R lacks sufficient
 
 ## Roadmap
 
-- **Current Release (`v2-Lite` — Pure Raw K-Line Mode)**: End-to-end single-coin raw OHLCV reasoning with zero external indicators, ~30s local inference, and full Web workbench (`MobiusDM-Console`).
+- **Current Release (`v2-Lite` — Pure Raw K-Line Mode)**: End-to-end single-coin raw OHLCV reasoning with zero external indicators, ~30s local inference, and full Web workbench (`mobiusdm-console`).
 - **Next Phase (In Active Development — Indicator Expert Mode)**: We are actively building the **Indicator Expert Mode**, introducing specialized quantitative indicator experts on top of our pure K-line foundation to enable multi-perspective confluence analysis, customizable strategy styles, and richer market regime coverage.
 
 ---
@@ -238,7 +238,7 @@ Risk Assessment & Execution Discipline: expected net R +0.0016R lacks sufficient
 ## Disclaimer & License
 
 - **Research & Educational Use Only**: `MobiusDM-v2-Lite-4B` and all outputs are intended strictly for quantitative research and education. Historical out-of-sample results do not guarantee future performance. Not financial advice.
-- **License**: Released under the [MIT License](https://opensource.org/licenses/MIT). Base model weights derived from `Qwen/Qwen3-4B-Base`.
+- **License**: Released under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Base model weights derived from `Qwen/Qwen3-4B-Base`.
 
 ```bibtex
 @misc{mobiusdm2026v2lite,

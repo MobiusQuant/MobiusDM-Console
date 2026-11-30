@@ -168,4 +168,4 @@ docker compose -f docker/docker-compose.yml up mobiusdm-console-rocm   # AMD ROC
 ## 免责声明与开源协议
 
 - **仅供研究与学习使用**：本项目及配套模型输出仅用于量化研究与技术交流，历史盲测结果不代表未来收益保证，不构成任何投资建议。
-- **开源协议**：基于 [MIT License](LICENSE) 开源发布。
+- **开源协议**：基于 [Apache License 2.0](LICENSE) 开源发布。

@@ -7,7 +7,7 @@ name = "mobiusdm-console"
 version = "0.2.0"
 description = "Open-source Deep-Think Raw-OHLCV Multimodal Quant Research Console, Streaming API & SDK for MobiusDM-v2-Lite-4B"
 readme = "README.md"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
 authors = [
   { name = "MobiusDM Open-Source Contributors" }

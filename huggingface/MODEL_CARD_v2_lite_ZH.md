@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://www.mobiusquant.ai"><img src="https://img.shields.io/badge/%E5%AE%98%E7%BD%91-mobiusquant.ai-161b22?style=flat-square&logo=googlechrome&logoColor=2dd4bf" alt="官网" /></a>
-  <a href="https://github.com/MobiusQuant/MobiusDM-Console"><img src="https://img.shields.io/badge/GitHub-MobiusDM--Console-161b22?style=flat-square&logo=github&logoColor=ffffff" alt="GitHub" /></a>
+  <a href="https://github.com/MobiusQuant/mobiusdm-console"><img src="https://img.shields.io/badge/GitHub-mobiusdm--console-161b22?style=flat-square&logo=github&logoColor=ffffff" alt="GitHub" /></a>
   <a href="https://discord.com/invite/eYR75gBq6Z"><img src="https://img.shields.io/badge/Discord-%E5%8A%A0%E5%85%A5%E7%A4%BE%E7%BE%A4-161b22?style=flat-square&logo=discord&logoColor=5865F2" alt="Discord" /></a>
   <a href="https://t.me/+QsEYULjEJB8wZmVk"><img src="https://img.shields.io/badge/Telegram-%E5%8A%A0%E5%85%A5%E4%BA%A4%E6%B5%81%E7%BE%A4-161b22?style=flat-square&logo=telegram&logoColor=26A5E4" alt="Telegram" /></a>
   <a href="https://x.com/MobiusQuantAI"><img src="https://img.shields.io/badge/X-@MobiusQuantAI-161b22?style=flat-square&logo=x&logoColor=ffffff" alt="X" /></a>
@@ -54,7 +54,7 @@
 - **约 30 秒出完整结果，支持实时逐字流式推演**：消费级单卡原生 BF16 约 **30–34 秒**即可完整输出思考、研报与 21 维裁决（接入 vLLM 等加速引擎可压缩至 **12–15 秒**，批量扫描均摊 **<4 秒/币**），且第 1 秒起即可逐 Token 实时观看推演过程。
 - **纯裸 K 线端到端理解（单币即用）**：只需输入单一交易对的原始 `1H` + `15M` 裸 K 线，零外部指标前置计算、无需额外大盘数据，天然适配任意币价量级。
 - **双周期校准胜率 + 主动风控过滤**：同步输出 **48H**（`1:1`、`1:1.5`、`1:2`）与 **12H**（`1:1`、`1:1.5`）单调胜率分布，扣减双边费滑后主动以 `NO_TRADE` 拦截低胜率震荡噪音，避免频繁无效交易。
-- **开箱即用的全 Web 交互工作台**：搭配开源项目 [`MobiusDM-Console`](https://github.com/MobiusQuant/MobiusDM-Console)，在浏览器中即可获得交互式 K 线图（自动标注入场/止损/止盈线）、中英文实时流式推演、多币种批量巡检与 REST/SSE 接口。
+- **开箱即用的全 Web 交互工作台**：搭配开源项目 [`mobiusdm-console`](https://github.com/MobiusQuant/mobiusdm-console)，在浏览器中即可获得交互式 K 线图（自动标注入场/止损/止盈线）、中英文实时流式推演、多币种批量巡检与 REST/SSE 接口。
 
 ---
 
@@ -76,7 +76,7 @@
 
 ## 2026 严格盲测对比（`MobiusDM-Bench-2026`）
 
-我们同步开源了可一键复现的公开盲测基准集 **`MobiusDM-Bench-2026`**（[`benchmarks/mobiusdm_bench_2026.npz`](https://github.com/MobiusQuant/MobiusDM-Console/tree/main/benchmarks)，`1.17 MB`，包含覆盖 **80 个交易对的 `N = 200` 条严格未见 `2026-01-04 .. 2026-10-26` 实盘切片**）与评测脚本 [`benchmarks/run_benchmark.py`](https://github.com/MobiusQuant/MobiusDM-Console/blob/main/benchmarks/run_benchmark.py)。
+我们同步开源了可一键复现的公开盲测基准集 **`MobiusDM-Bench-2026`**（[`benchmarks/mobiusdm_bench_2026.npz`](https://github.com/MobiusQuant/mobiusdm-console/tree/main/benchmarks)，`1.17 MB`，包含覆盖 **80 个交易对的 `N = 200` 条严格未见 `2026-01-04 .. 2026-10-26` 实盘切片**）与评测脚本 [`benchmarks/run_benchmark.py`](https://github.com/MobiusQuant/mobiusdm-console/blob/main/benchmarks/run_benchmark.py)。
 
 以下全部模型与传统策略均在**完全相同的 200 条未见 2026 K 线切片**、统一 `1.5 ATR` 止损 / `1:1.5` 主止盈与扣费规则下真机实测：
 
@@ -99,7 +99,7 @@
 
 ```bash
 # 本地一键复现全部评测数据
-git clone https://github.com/MobiusQuant/MobiusDM-Console.git && cd MobiusDM-Console
+git clone https://github.com/MobiusQuant/mobiusdm-console.git && cd mobiusdm-console
 python benchmarks/run_benchmark.py --dataset benchmarks/mobiusdm_bench_2026.npz \
   --model MobiusQuant/MobiusDM-v2-Lite-4B --baseline-llm Qwen/Qwen3-4B
 ```
@@ -109,13 +109,13 @@ python benchmarks/run_benchmark.py --dataset benchmarks/mobiusdm_bench_2026.npz 
 ## 快速开始
 
 > [!NOTE]
-> 由于 `MobiusDM-v2-Lite-4B` 需要直接读取原始 K 线张量，请通过官方 [`MobiusDM-Console`](https://github.com/MobiusQuant/MobiusDM-Console) Web 工作台或 Python SDK 调用，不要使用纯文本 `transformers.pipeline`。
+> 由于 `MobiusDM-v2-Lite-4B` 需要直接读取原始 K 线张量，请通过官方 [`mobiusdm-console`](https://github.com/MobiusQuant/mobiusdm-console) Web 工作台或 Python SDK 调用，不要使用纯文本 `transformers.pipeline`。
 
-### 方式一：启动全 Web 工作台（`MobiusDM-Console`）
+### 方式一：启动全 Web 工作台（`mobiusdm-console`）
 
 ```bash
-git clone https://github.com/MobiusQuant/MobiusDM-Console.git
-cd MobiusDM-Console
+git clone https://github.com/MobiusQuant/mobiusdm-console.git
+cd mobiusdm-console
 pip install -e ".[gpu]"
 
 MOBIUSDM_MODEL=MobiusQuant/MobiusDM-v2-Lite-4B python app.py
@@ -207,7 +207,7 @@ print(result["decision"])   # 21 字段结构化裁决与 48H/12H 胜率矩阵
 
 ## 下一步规划
 
-- **当前版本（`v2-Lite` · 纯裸 K 线模式）**：聚焦零外部指标的纯裸 K 线端到端深度推演，30 秒级本地响应，配套全 Web 工作台 `MobiusDM-Console`。
+- **当前版本（`v2-Lite` · 纯裸 K 线模式）**：聚焦零外部指标的纯裸 K 线端到端深度推演，30 秒级本地响应，配套全 Web 工作台 `mobiusdm-console`。
 - **下一阶段（正在构建 · 指标专家模式）**：我们正在推进**指标专家模式**的研发——在当前纯裸 K 线感知底座之上，引入专业量化指标专家模块进行多维协同研判，进一步拓展复杂行情适应力与多策略视角。
 
 ---
@@ -215,7 +215,7 @@ print(result["decision"])   # 21 字段结构化裁决与 48H/12H 胜率矩阵
 ## 免责声明与开源协议
 
 - **仅供研究与学习使用**：本模型及全部输出仅用于量化研究与技术交流，历史盲测结果不代表未来收益保证，不构成任何投资建议。
-- **开源协议**：基于 [MIT License](https://opensource.org/licenses/MIT) 开源，基座权重源自 `Qwen/Qwen3-4B-Base`。
+- **开源协议**：基于 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) 开源，基座权重源自 `Qwen/Qwen3-4B-Base`。
 
 ```bibtex
 @misc{mobiusdm2026v2lite,
