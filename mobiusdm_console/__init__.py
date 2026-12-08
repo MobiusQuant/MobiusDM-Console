@@ -1,6 +1,6 @@
 """MobiusDM Console — Open-Source Deep-Think Raw-OHLCV Multimodal Quant Research Suite.
 
-Built for the MobiusDM-v2-Lite-4B open-source model family (`v2_lite` and `v2_pro`):
+Built for the MobiusDM-v2 open-source model family (`MobiusDM-v2-Lite-4B` & `MobiusDM-v2-Pro-4B`):
   - Pure raw OHLCV perception (ZERO external technical indicators)
   - 6-step transparent quantitative reasoning (<mobius_think> -> <mobiusdm_report> -> <decision_json>)
   - 4-way anti-shortcut defense built directly into merged model weights
@@ -31,7 +31,7 @@ from mobiusdm_console.prompts import (
     parse_v2_response,
 )
 
-__version__ = "0.2.0"
+__version__ = "1.1.0"
 
 __all__ = [
     "__version__",

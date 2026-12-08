@@ -1,4 +1,4 @@
-"""Automated Unit, Architectural Invariant, Full-Web FastAPI/SSE, and Zero-Leakage Tests (v2_lite Launch)."""
+"""Automated Unit, Architectural Invariant, Full-Web FastAPI/SSE, and Zero-Leakage Tests (v2-Lite & v2-Pro)."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT))
 from mobiusdm_console.market_data import candles_to_array, generate_offline_candles
 from mobiusdm_console.patching import (
     N_SOFT_TOKENS_LITE,
+    N_SOFT_TOKENS_PRO,
     RawOHLCVLinearPatcher,
     normalize_raw_ohlcv_stream,
     pack_patch_inputs,
@@ -54,39 +55,71 @@ _SAMPLE_VALID_V2_LITE_OUTPUT = (
     '"p12h_long_15r": 0.3071, "p12h_short_15r": 0.3871}</decision_json>'
 )
 
+_SAMPLE_VALID_V2_PRO_OUTPUT = (
+    "<mobius_think>\n"
+    "步骤1[裸K线盘面定位与量价结构]: 24h分位=28.4%（24h区间中轴震荡带），6h/24h同向下行，量比=1.32（短线明显放量活跃）。\n"
+    "步骤2[大盘语境与波动成本评估]: 相对BTC=-1.85%（明显弱于BTC），24h波幅=1.20%，1.5ATR止损=1.80%、费滑=0.044R。\n"
+    "步骤3[多周期漂移与48h三档单调胜率推演]: 6h漂移=-0.310ATR，48h1:1.5多/空=31.20%/43.80%（三档单调通过），隐含EV多/空=-0.2504R/+0.0703R。\n"
+    "步骤4[12h短周期单调胜率与双周期共振检验]: 12h1:1.5多/空=27.50%/40.10%，偏优=做空(SHORT)，12h与48h同向共振。\n"
+    "步骤5[1:1.5主基准期望收益与四档裁决门槛核对]: 优侧=做空(SHORT)、净期望=+0.0703R，0.05~0.10R触发PASS(1.0x)。\n"
+    "步骤6[双情景压力测试与一致性终核]: 止盈3094.14/止损3237.24纪律锁定，核验裁决=PASS、方向=做空(SHORT)、仓位=1.0x一致。\n"
+    "</mobius_think>\n"
+    "<mobiusdm_report>\n"
+    "裸K线盘面与BTC大盘相对强弱: ETHUSDT最新1h收盘=3180.00，24h涨跌=-2.15%、6h涨跌=-0.95%（24h区间分位=28.4%），相对BTC24h强弱=-1.85%（明显弱于BTC），BTC1h收盘=88500.00，24h均波幅=1.20%，6h/72h量比=1.32，末棒实体=-42.0%、近1h(15m)涨跌=-0.35%。\n"
+    "48h与12h双周期单调概率推演: 48h多/空单调胜率推演为1:1=41.50%/54.20%、1:1.5=31.20%/43.80%、1:2=24.10%/36.40%；12h短周期多/空单调胜率为1:1=38.10%/50.90%、1:1.5=27.50%/40.10%；扣减费滑损耗=0.044R后，候选优侧=做空(SHORT)、主基准档位=1:1.5，校准胜率=43.80%、预期净收益=+0.0703R。\n"
+    "标准挂单几何与盈亏测算: 参考入场=3180.00、标准1.5ATR止损=3237.24(1.80%)、1:1.5止盈=3094.14(2.70%)，双边费滑损耗=0.044R。\n"
+    "核心风险与执行纪律: 预期净收益=+0.0703R达到标准放行门槛，裁决为PASS(标准放行)，执行方向=做空(SHORT)，仓位系数=1.0x，入场同步挂好止损3237.24与止盈3094.14，触发止损即判定本笔逻辑失效，严禁抗单。\n"
+    "</mobiusdm_report>\n"
+    '<decision_json>{"action": "PASS", "side": "short", "candidate_side": "short", "size_multiplier": 1.0, '
+    '"best_rr_tier": 1.5, "best_win_prob": 0.438, "expected_net_r": 0.0703, "sl_pct": 1.8, "tp_pct": 2.7, '
+    '"sl_price": 3237.24, "tp_price": 3094.14, "p_long_1r": 0.415, "p_short_1r": 0.542, "p_long_15r": 0.312, '
+    '"p_short_15r": 0.438, "p_long_2r": 0.241, "p_short_2r": 0.364, "p12h_long_1r": 0.381, "p12h_short_1r": 0.509, '
+    '"p12h_long_15r": 0.275, "p12h_short_15r": 0.401}</decision_json>'
+)
+
 
 class _TestOnlyEngineStub:
     """Minimal unit-test double strictly inside tests/ to verify FastAPI HTTP & SSE wiring without loading 8GB weights."""
 
-    version_tag = "v2_lite"
-    use_btc = False
+    def __init__(self, version_tag: str = "v2_lite"):
+        self.version_tag = version_tag
+        self.use_btc = version_tag == "v2_pro"
+        self._sample = _SAMPLE_VALID_V2_PRO_OUTPUT if self.use_btc else _SAMPLE_VALID_V2_LITE_OUTPUT
+        self._name = "MobiusDM-v2-Pro-4B" if self.use_btc else "MobiusDM-v2-Lite-4B"
 
     def info(self) -> dict[str, Any]:
         return {
             "device": "test_stub",
-            "model_name": "MobiusDM-v2-Lite-4B",
-            "version_tag": "v2_lite",
-            "requires_btc": False,
+            "model_name": self._name,
+            "version_tag": self.version_tag,
+            "requires_btc": self.use_btc,
             "deep_think": True,
             "quant": "bf16",
             "model_source": "test://stub",
-            "patcher": {"type": "strict_single_layer_linear_patcher", "hidden_layers": 0, "decision_heads": 0, "n_soft_tokens": 65},
+            "patcher": {
+                "type": "strict_single_layer_linear_patcher",
+                "hidden_layers": 0,
+                "decision_heads": 0,
+                "n_soft_tokens": N_SOFT_TOKENS_PRO if self.use_btc else N_SOFT_TOKENS_LITE,
+            },
             "zero_external_indicators": True,
             "standalone_decision_onnx": False,
         }
 
     def analyze(self, symbol: str, ohlcv_1h, ohlcv_15m, btc_1h=None, btc_15m=None, timestamp_utc=None, **kwargs) -> dict[str, Any]:
-        anchor = extract_market_anchor(ohlcv_1h, ohlcv_15m)
-        parsed = parse_v2_response(_SAMPLE_VALID_V2_LITE_OUTPUT)
-        audit = audit_v2_output(_SAMPLE_VALID_V2_LITE_OUTPUT, version_tag="v2_lite")
+        if self.use_btc and (btc_1h is None or btc_15m is None):
+            raise ValueError("v2_pro requires btc_1h and btc_15m")
+        anchor = extract_market_anchor(ohlcv_1h, ohlcv_15m, btc_1h=btc_1h, btc_15m=btc_15m)
+        parsed = parse_v2_response(self._sample)
+        audit = audit_v2_output(self._sample, version_tag=self.version_tag)
         return {
-            "model": "MobiusDM-v2-Lite-4B",
-            "version_tag": "v2_lite",
+            "model": self._name,
+            "version_tag": self.version_tag,
             "deep_think": True,
             "symbol": symbol,
             "timestamp_utc": str(timestamp_utc),
             "latency_sec": 0.01,
-            "generated_tokens": 1176,
+            "generated_tokens": 1180,
             "tokens_per_sec": 34.1,
             "market_anchor": anchor,
             "thinking": parsed["thinking"],
@@ -94,15 +127,15 @@ class _TestOnlyEngineStub:
             "report": parsed["report"],
             "decision": parsed["decision"],
             "audit": audit,
-            "raw_text": _SAMPLE_VALID_V2_LITE_OUTPUT,
+            "raw_text": self._sample,
         }
 
     def stream_analyze(self, symbol: str, ohlcv_1h, ohlcv_15m, btc_1h=None, btc_15m=None, timestamp_utc=None, **kwargs) -> Iterator[dict[str, Any]]:
-        res = self.analyze(symbol, ohlcv_1h, ohlcv_15m, timestamp_utc=timestamp_utc)
-        yield {"event": "anchor", "version_tag": "v2_lite", "symbol": symbol, "timestamp_utc": str(timestamp_utc), "market_anchor": res["market_anchor"]}
+        res = self.analyze(symbol, ohlcv_1h, ohlcv_15m, btc_1h=btc_1h, btc_15m=btc_15m, timestamp_utc=timestamp_utc)
+        yield {"event": "anchor", "version_tag": self.version_tag, "symbol": symbol, "timestamp_utc": str(timestamp_utc), "market_anchor": res["market_anchor"]}
         buf = ""
-        for i in range(0, len(_SAMPLE_VALID_V2_LITE_OUTPUT), 64):
-            piece = _SAMPLE_VALID_V2_LITE_OUTPUT[i : i + 64]
+        for i in range(0, len(self._sample), 64):
+            piece = self._sample[i : i + 64]
             buf += piece
             phase = "decision" if "<decision_json>" in buf else ("report" if "<mobiusdm_report>" in buf else "thinking")
             yield {"event": "delta", "phase": phase, "delta": piece, "elapsed_sec": 0.01, "approx_tokens": i // 2 + 1}
@@ -136,54 +169,77 @@ def test_patcher_single_layer_invariant_if_torch_available():
         return
     import torch
 
-    patcher = RawOHLCVLinearPatcher(hidden_size=2560, use_btc=False)
-    info = patcher.architecture_summary()
-    assert info["hidden_layers"] == 0
-    assert info["nonlinear_activations"] == 0
-    assert info["decision_heads"] == 0
-    assert info["n_soft_tokens"] == N_SOFT_TOKENS_LITE
-    assert info["approx_bf16_mb"] < 1.2
-    for _, mod in patcher.named_modules():
-        nm = type(mod).__name__.lower()
-        assert not any(k in nm for k in ("relu", "gelu", "silu", "conv", "attention", "mlp", "gru", "lstm"))
+    for use_btc, expected_tokens, max_mb in (
+        (False, N_SOFT_TOKENS_LITE, 1.2),
+        (True, N_SOFT_TOKENS_PRO, 2.8),
+    ):
+        patcher = RawOHLCVLinearPatcher(hidden_size=2560, use_btc=use_btc)
+        info = patcher.architecture_summary()
+        assert info["hidden_layers"] == 0
+        assert info["nonlinear_activations"] == 0
+        assert info["decision_heads"] == 0
+        assert info["n_soft_tokens"] == expected_tokens
+        assert info["approx_bf16_mb"] < max_mb
+        for _, mod in patcher.named_modules():
+            nm = type(mod).__name__.lower()
+            assert not any(k in nm for k in ("relu", "gelu", "silu", "conv", "attention", "mlp", "gru", "lstm"))
 
-    p_np = pack_patch_inputs(_arr("ETHUSDT", "1h"), _arr("ETHUSDT", "15m"), timestamp_utc="2026-11-29T08:00:00Z", use_btc=False)
-    out = patcher({k: torch.from_numpy(v).unsqueeze(0) for k, v in p_np.items()})
-    assert tuple(out.shape) == (1, N_SOFT_TOKENS_LITE, 2560)
+        p_np = pack_patch_inputs(
+            _arr("ETHUSDT", "1h"),
+            _arr("ETHUSDT", "15m"),
+            btc_1h=_arr("BTCUSDT", "1h") if use_btc else None,
+            btc_15m=_arr("BTCUSDT", "15m") if use_btc else None,
+            timestamp_utc="2026-11-29T08:00:00Z",
+            use_btc=use_btc,
+        )
+        out = patcher({k: torch.from_numpy(v).unsqueeze(0) for k, v in p_np.items()})
+        assert tuple(out.shape) == (1, expected_tokens, 2560)
 
 
 def test_prompts_parser_auditor_and_4way_refusal():
     x1h, x15 = _arr("ETHUSDT", "1h"), _arr("ETHUSDT", "15m")
-    anchor = extract_market_anchor(x1h, x15)
-    prompt = build_v2_user_prompt("ETHUSDT", "2026-11-29T08:00:00Z", anchor=anchor, version_tag="v2_lite")
-    assert "[MOBIUSDM_DEEPTHINK]" in prompt
-    assert "<mobius_think>" in prompt
-    assert "BTC锚点" not in prompt
+    b1h, b15 = _arr("BTCUSDT", "1h"), _arr("BTCUSDT", "15m")
 
-    parsed = parse_v2_response(_SAMPLE_VALID_V2_LITE_OUTPUT)
-    audit = audit_v2_output(_SAMPLE_VALID_V2_LITE_OUTPUT, version_tag="v2_lite")
-    assert parsed["think_order_ok"] is True
-    assert len(parsed["think_steps"]) == len(REQUIRED_THINK_STEPS)
-    assert audit["think_ok"] is True
-    assert audit["structure_ok"] is True
-    assert audit["schema_ok"] is True
-    assert audit["monotonic_ok"] is True
-    assert audit["self_consistent"] is True
+    # v2_lite prompt & audit
+    anchor_lite = extract_market_anchor(x1h, x15)
+    prompt_lite = build_v2_user_prompt("ETHUSDT", "2026-11-29T08:00:00Z", anchor=anchor_lite, version_tag="v2_lite")
+    assert "[MOBIUSDM_DEEPTHINK]" in prompt_lite
+    assert "<mobius_think>" in prompt_lite
+    assert "BTC锚点" not in prompt_lite
 
-    for refusal in (
-        f"<decision_json>{DEEP_THINK_REFUSAL}</decision_json>",
-        f"<mobiusdm_report></mobiusdm_report>\n<decision_json>{DEEP_THINK_REFUSAL}</decision_json>",
-        f"<mobius_think></mobius_think>\n<decision_json>{DEEP_THINK_REFUSAL}</decision_json>",
-        f"<mobius_think>\n\n</mobius_think>\n<decision_json>{DEEP_THINK_REFUSAL}</decision_json>",
-    ):
-        ra = audit_v2_output(refusal, version_tag="v2_lite")
-        assert ra["is_refusal"] is True
-        assert ra["schema_ok"] is False
-        assert ra["think_ok"] is False
+    parsed_lite = parse_v2_response(_SAMPLE_VALID_V2_LITE_OUTPUT)
+    audit_lite = audit_v2_output(_SAMPLE_VALID_V2_LITE_OUTPUT, version_tag="v2_lite")
+    assert parsed_lite["think_order_ok"] is True
+    assert len(parsed_lite["think_steps"]) == len(REQUIRED_THINK_STEPS)
+    assert all(audit_lite[k] is True for k in ("think_ok", "structure_ok", "schema_ok", "monotonic_ok", "self_consistent"))
+
+    # v2_pro prompt & audit (with BTC macro context)
+    anchor_pro = extract_market_anchor(x1h, x15, btc_1h=b1h, btc_15m=b15)
+    assert "btc_close_1h" in anchor_pro and "rel_strength_24h_pct" in anchor_pro
+    prompt_pro = build_v2_user_prompt("ETHUSDT", "2026-11-29T08:00:00Z", anchor=anchor_pro, version_tag="v2_pro")
+    assert "[MOBIUSDM_DEEPTHINK]" in prompt_pro
+    assert "BTC锚点" in prompt_pro
+
+    parsed_pro = parse_v2_response(_SAMPLE_VALID_V2_PRO_OUTPUT)
+    audit_pro = audit_v2_output(_SAMPLE_VALID_V2_PRO_OUTPUT, version_tag="v2_pro")
+    assert parsed_pro["think_order_ok"] is True
+    assert all(audit_pro[k] is True for k in ("think_ok", "structure_ok", "schema_ok", "monotonic_ok", "self_consistent"))
+
+    for vt in ("v2_lite", "v2_pro"):
+        for refusal in (
+            f"<decision_json>{DEEP_THINK_REFUSAL}</decision_json>",
+            f"<mobiusdm_report></mobiusdm_report>\n<decision_json>{DEEP_THINK_REFUSAL}</decision_json>",
+            f"<mobius_think></mobius_think>\n<decision_json>{DEEP_THINK_REFUSAL}</decision_json>",
+            f"<mobius_think>\n\n</mobius_think>\n<decision_json>{DEEP_THINK_REFUSAL}</decision_json>",
+        ):
+            ra = audit_v2_output(refusal, version_tag=vt)
+            assert ra["is_refusal"] is True
+            assert ra["schema_ok"] is False
+            assert ra["think_ok"] is False
 
 
 def test_fastapi_console_rest_and_sse_streaming():
-    app = create_app(_TestOnlyEngineStub())
+    app = create_app(_TestOnlyEngineStub("v2_lite"))
     client = TestClient(app)
 
     r_root = client.get("/")
@@ -249,18 +305,85 @@ def test_fastapi_console_rest_and_sse_streaming():
 
     st = client.get("/api/models/status").json()
     assert st["loaded"] is True
-    assert len(st["presets"]) == 1
-    assert st["presets"][0]["id"] == "v2_lite"
+    assert [p["id"] for p in st["presets"]] == ["v2_lite", "v2_pro"]
+    assert st["presets"][0]["requires_btc"] is False
+    assert st["presets"][1]["requires_btc"] is True
+    assert st["presets"][1]["soft_tokens"] == N_SOFT_TOKENS_PRO
     u = client.post("/api/models/unload").json()
     assert u["loaded"] is False
     assert client.post("/v1/analyze", json=payload).status_code == 503
 
 
-def test_open_repo_v2_lite_full_web_no_cli_no_demo_zero_leakage():
+def test_fastapi_console_v2_pro_btc_context_and_validation():
+    app = create_app(_TestOnlyEngineStub("v2_pro"))
+    client = TestClient(app)
+
+    r_health = client.get("/health")
+    assert r_health.status_code == 200
+    assert r_health.json()["version_tag"] == "v2_pro"
+    assert r_health.json()["requires_btc"] is True
+
+    r_mkt = client.get("/api/market/ohlcv?symbol=ETHUSDT&source=offline")
+    assert r_mkt.status_code == 200
+    bundle = r_mkt.json()
+    assert len(bundle["candles_1h"]) >= 256
+    assert bundle["btc_candles_1h"] is not None and len(bundle["btc_candles_1h"]) >= 256
+    assert bundle["btc_candles_15m"] is not None and len(bundle["btc_candles_15m"]) >= 256
+
+    # Missing BTC arrays when supplying custom OHLCV must fail fast with HTTP 400
+    bad_payload = {
+        "symbol": "ETHUSDT",
+        "source": "offline",
+        "timestamp_utc": bundle["timestamp_utc"],
+        "ohlcv_1h": [[c["open"], c["high"], c["low"], c["close"], c["volume"]] for c in bundle["candles_1h"]],
+        "ohlcv_15m": [[c["open"], c["high"], c["low"], c["close"], c["volume"]] for c in bundle["candles_15m"]],
+    }
+    assert client.post("/v1/analyze", json=bad_payload).status_code == 400
+
+    # Complete Target + BTC custom payload succeeds cleanly
+    good_payload = dict(
+        bad_payload,
+        btc_1h=[[c["open"], c["high"], c["low"], c["close"], c["volume"]] for c in bundle["btc_candles_1h"]],
+        btc_15m=[[c["open"], c["high"], c["low"], c["close"], c["volume"]] for c in bundle["btc_candles_15m"]],
+    )
+    r_an = client.post("/v1/analyze", json=good_payload)
+    assert r_an.status_code == 200
+    body = r_an.json()
+    assert body["version_tag"] == "v2_pro"
+    assert body["audit"]["think_ok"] is True
+    assert body["audit"]["structure_ok"] is True
+    assert body["audit"]["self_consistent"] is True
+
+    # Auto-fetch mode (omitting custom OHLCV) automatically loads BTC context
+    r_auto = client.post("/v1/analyze", json={"symbol": "SOLUSDT", "source": "offline"})
+    assert r_auto.status_code == 200
+    assert "btc_close_1h" in r_auto.json()["market_anchor"]
+
+
+def test_benchmark_v1_1_dataset_contains_causal_btc_streams():
+    ds_path = ROOT / "benchmarks" / "mobiusdm_bench_2026.npz"
+    assert ds_path.exists()
+    data = np.load(ds_path)
+    assert data["ohlcv_1h"].shape == (200, 256, 5)
+    assert data["ohlcv_15m"].shape == (200, 256, 5)
+    assert "btc_1h" in data and data["btc_1h"].shape == (200, 256, 5)
+    assert "btc_15m" in data and data["btc_15m"].shape == (200, 256, 5)
+
+    res_path = ROOT / "benchmarks" / "benchmark_results_2026.json"
+    res = json.loads(res_path.read_text(encoding="utf-8"))
+    assert "mobiusdm_v2_lite_4b" in res
+    assert "mobiusdm_v2_pro_4b" in res
+    assert res["mobiusdm_v2_pro_4b"]["active_trades"]["n"] == 26
+    assert res["mobiusdm_v2_pro_4b"]["filter_edge_r"] == 0.2801
+
+
+def test_open_repo_v2_family_full_web_no_cli_no_demo_zero_leakage():
     assert not (ROOT / "mobiusdm_console" / "demo_engine.py").exists(), "Fake demo engine must not exist!"
     assert not (ROOT / "mobiusdm_console" / "cli.py").exists(), "CLI module must not exist (full Web UI only)!"
-    assert not (ROOT / "huggingface" / "MODEL_CARD_v2_pro.md").exists(), "Unreleased v2_pro card must not exist!"
     assert (ROOT / "huggingface" / "MODEL_CARD_v2_lite.md").exists()
+    assert (ROOT / "huggingface" / "MODEL_CARD_v2_lite_ZH.md").exists()
+    assert (ROOT / "huggingface" / "MODEL_CARD_v2_pro.md").exists()
+    assert (ROOT / "huggingface" / "MODEL_CARD_v2_pro_ZH.md").exists()
     assert (ROOT / "app.py").exists(), "Web launcher app.py missing!"
 
     onnx_files = list(ROOT.rglob("*.onnx"))

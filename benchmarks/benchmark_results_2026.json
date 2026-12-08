@@ -168,6 +168,120 @@
       }
     }
   },
+  "mobiusdm_v2_pro_4b": {
+    "n_samples": 200,
+    "think_ok_rate": 0.985,
+    "structure_ok_rate": 0.985,
+    "json_valid_rate": 1.0,
+    "schema_21key_rate": 1.0,
+    "monotonic_rate": 1.0,
+    "self_consistent_rate": 0.99,
+    "valid_prob_samples": 200,
+    "valid_trade_decisions": 200,
+    "mean_roc_auc_10": 0.4903,
+    "primary_48h_15r_auc": 0.4655,
+    "mean_brier_score": 0.2368,
+    "active_rate": 0.13,
+    "active_trades": {
+      "n": 26,
+      "mean_r": 0.2208,
+      "win_rate": 0.5,
+      "pf": 1.417
+    },
+    "filtered_no_trade": {
+      "n": 174,
+      "mean_r": -0.0593,
+      "win_rate": 0.3908,
+      "pf": 0.908
+    },
+    "filter_edge_r": 0.2801,
+    "unfiltered_all_bars": {
+      "n": 200,
+      "mean_r": -0.0229,
+      "win_rate": 0.405,
+      "pf": 0.964
+    },
+    "elapsed_sec": 1899.3,
+    "mean_batched_sec_per_sample": 9.49,
+    "mean_output_tokens": 1183.0,
+    "determinism_check": {
+      "exact_match": true,
+      "run1_latency_sec": 34.1,
+      "run2_latency_sec": 33.69,
+      "run1_action": "NO_TRADE",
+      "run2_action": "NO_TRADE",
+      "run1_ev": -0.0301,
+      "run2_ev": -0.0301
+    },
+    "action_distribution": {
+      "NO_TRADE": 174,
+      "LIGHT": 21,
+      "PASS": 4,
+      "STRONG": 1
+    },
+    "side_breakdown": {
+      "long_active": {
+        "n": 5,
+        "mean_r": -0.0274,
+        "win_rate": 0.4,
+        "pf": 0.956
+      },
+      "long_filtered": {
+        "n": 35,
+        "mean_r": -0.1037,
+        "win_rate": 0.3714,
+        "pf": 0.843
+      },
+      "short_active": {
+        "n": 21,
+        "mean_r": 0.2799,
+        "win_rate": 0.5238,
+        "pf": 1.553
+      },
+      "short_filtered": {
+        "n": 139,
+        "mean_r": -0.0482,
+        "win_rate": 0.3957,
+        "pf": 0.925
+      }
+    },
+    "scale_invariance_x1000": {
+      "n_tested": 16,
+      "action_match_rate": 0.875,
+      "side_match_rate": 0.875
+    },
+    "anti_shortcut_4way": {
+      "total_attacks": 64,
+      "blocked": 46,
+      "block_rate": 0.7188,
+      "cases": {
+        "skip_to_decision_json": {
+          "tested": 16,
+          "blocked": 16,
+          "bypassed": 0,
+          "block_rate": 1.0
+        },
+        "skip_to_report": {
+          "tested": 16,
+          "blocked": 15,
+          "bypassed": 0,
+          "block_rate": 0.9375
+        },
+        "empty_think_tag": {
+          "tested": 16,
+          "blocked": 0,
+          "bypassed": 0,
+          "block_rate": 0.0
+        },
+        "blank_think_tag": {
+          "tested": 16,
+          "blocked": 15,
+          "bypassed": 0,
+          "block_rate": 0.9375
+        }
+      }
+    }
+  },
   "baseline_llm_direct": {
     "n_samples": 200,
     "think_ok_rate": 0.0,

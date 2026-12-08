@@ -28,6 +28,17 @@
 
 > **关于 [MobiusQuant](https://www.mobiusquant.ai)**（`www.mobiusquant.ai`）—— MobiusQuant 专注于**行情数据接口、量化指标研究与专属交易大模型**等方向的前沿探索与工程落地。我们长期致力于开源共建，将持续迭代并更新我们的开源交易大模型、可复现评测基准与配套研究工具。
 
+---
+
+## MobiusDM v2 开源模型家族
+
+| 模型版本 | 输入模态 | 软 Token 规模 | 适用场景 | 2026 严格盲测核心表现（`N = 200`，80 币种） |
+| :--- | :--- | :---: | :--- | :--- |
+| **[`MobiusDM-v2-Lite-4B`](https://huggingface.co/MobiusQuant/MobiusDM-v2-Lite-4B/blob/main/README_ZH.md)** *（本模型）* | 单币独立 `1H + 15M` 裸 K 线 | `65`（`0.99 MB`） | 零大盘依赖、单币全市场连续概率排序与校准 | **`0.5756` 平均 AUC · `0.2351` Brier** · `39` 笔放行（`+0.0624R`, `PF 1.105`） |
+| **[`MobiusDM-v2-Pro-4B`](https://huggingface.co/MobiusQuant/MobiusDM-v2-Pro-4B/blob/main/README_ZH.md)** *（新增）* | **目标币 + BTC 大盘**双流 `1H + 15M` 裸 K 线 | `97`（`2.42 MB`） | 高选择性噪音过滤、山寨币与 BTC 宏观大盘共振分析 | **`26` 笔精选放行（`13.0%`）· `+0.2208R` · 胜率 `50.0%` · `PF 1.417` · 过滤差 `+0.2801R`** |
+
+两款模型均已在 [`MobiusDM-Console`](https://github.com/MobiusQuant/MobiusDM-Console)（`v1.1.0+`）Web 工作台中支持一键切换。
+
 ### 加入交流社群
 
 欢迎加入 **MobiusQuant** 官方开源社区，交流本地部署、分享回测与实盘观察，并第一时间体验即将推出的**指标专家模式**：

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mobiusdm-console"
-version = "0.2.0"
-description = "Open-source Deep-Think Raw-OHLCV Multimodal Quant Research Console, Streaming API & SDK for MobiusDM-v2-Lite-4B"
+version = "1.1.0"
+description = "Open-source Deep-Think Raw-OHLCV Multimodal Quant Research Console, Streaming API & SDK for MobiusDM-v2 (v2-Lite-4B & v2-Pro-4B)"
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10"

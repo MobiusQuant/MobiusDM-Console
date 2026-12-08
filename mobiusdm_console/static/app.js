@@ -51,7 +51,7 @@
       wlIdle: "Idle · Configure symbols and click Start Scan.",
       wlEmpty: "No watchlist results yet.",
       mdTitle: "Model Manager & API Reference",
-      mdSub: "Download, load, or unload MobiusDM-v2-Lite-4B weights directly in the browser — zero terminal commands required.",
+      mdSub: "Download, load, switch, or unload MobiusDM-v2-Lite-4B / MobiusDM-v2-Pro-4B weights directly in the browser — zero terminal commands required.",
       mdUnload: "Unload Model",
       mdLoadTitle: "Load Weights (Hugging Face or Local Path)",
       mdSourceLbl: "Model Repo ID or Local Folder",
@@ -60,7 +60,7 @@
       mdLoadBtn: "Download & Load Model",
       mdPresetsTitle: "Official Open-Source Release & Local Folders",
       mdApiTitle: "REST & Live SSE Integration Snippets",
-      noModelMsg: "No model loaded yet — switching to Models view to load MobiusDM-v2-Lite-4B.",
+      noModelMsg: "No model loaded yet — switching to Models view to load MobiusDM-v2-Lite-4B or MobiusDM-v2-Pro-4B.",
       footerDesc: "Pure Raw-OHLCV Multimodal Quant Research Workbench (Zero External Indicators)",
       footerDisclaimer: "Research & Educational Use Only · Not Financial Advice",
     },
@@ -107,7 +107,7 @@
       wlIdle: "待机中 · 输入币种列表后点击「开始巡检」。",
       wlEmpty: "暂无巡检结果。",
       mdTitle: "模型管理与 API 接入",
-      mdSub: "直接在 Web 界面完成 MobiusDM-v2-Lite-4B 权重下载、BF16/4-bit/8-bit 加载与显存释放，无需命令行操作。",
+      mdSub: "直接在 Web 界面完成 MobiusDM-v2-Lite-4B / MobiusDM-v2-Pro-4B 权重下载、一键切换、BF16/4-bit/8-bit 加载与显存释放，无需命令行操作。",
       mdUnload: "卸载释放显存",
       mdLoadTitle: "加载模型（Hugging Face 仓库或本地目录）",
       mdSourceLbl: "模型仓库 ID 或本地权重目录",
@@ -116,7 +116,7 @@
       mdLoadBtn: "下载并加载模型",
       mdPresetsTitle: "官方开源版本与已发现本地权重",
       mdApiTitle: "REST 与 SSE 流式接口调用代码",
-      noModelMsg: "尚未加载模型 —— 已自动跳转至「模型管理」界面，请一键加载 MobiusDM-v2-Lite-4B。",
+      noModelMsg: "尚未加载模型 —— 已自动跳转至「模型管理」界面，请一键加载 MobiusDM-v2-Lite-4B 或 MobiusDM-v2-Pro-4B。",
       footerDesc: "原生裸K线多模态量化推演工作台（零外部技术指标）",
       footerDisclaimer: "仅供量化研究与技术交流，不构成投资建议",
     },
@@ -710,7 +710,8 @@
     $("chartClose").textContent = fmtPx(last.close);
     $("chartDelta").textContent = `${ret24 >= 0 ? "+" : ""}${ret24.toFixed(2)}%`;
     $("chartDelta").className = `ticker-delta mono ${ret24 >= 0 ? "long-txt" : "short-txt"}`;
-    $("feedStatus").textContent = `${state.bundle.source_used.toUpperCase()} · ${state.tf.toUpperCase()}`;
+    const btcTag = state.bundle.btc_candles_1h ? " · +BTC" : "";
+    $("feedStatus").textContent = `${state.bundle.source_used.toUpperCase()} · ${state.tf.toUpperCase()}${btcTag}`;
     $("chartLegend").textContent = `O ${fmtPx(last.open)}  H ${fmtPx(last.high)}  L ${fmtPx(last.low)}  C ${fmtPx(last.close)}`;
 
     const dec = state.lastResult && state.lastResult.decision ? state.lastResult.decision : null;
@@ -792,11 +793,12 @@
     const items = [];
     for (const p of (st.presets || [])) {
       const desc = state.lang === "zh" ? p.description_zh : p.description_en;
+      const modeTag = p.requires_btc ? "Target + BTC" : "Single-Coin";
       items.push(`
         <div class="preset-item">
           <div>
             <div class="preset-name mono">${escapeHtml(p.name)}</div>
-            <div class="preset-meta">${escapeHtml(desc)} · BF16 ~${p.vram_bf16_gb}GB / 4-bit ~${p.vram_4bit_gb}GB</div>
+            <div class="preset-meta">${escapeHtml(desc)} · ${modeTag} · BF16 ~${p.vram_bf16_gb}GB / 4-bit ~${p.vram_4bit_gb}GB</div>
           </div>
           <button class="btn-ghost mono preset-pick" data-ref="${escapeHtml(p.repo_id)}" type="button">${state.lang === "zh" ? "一键加载" : "Load"}</button>
         </div>
@@ -824,7 +826,7 @@
 
   function renderApiSnippets() {
     const origin = window.location.origin;
-    $("apiSnippetBox").textContent = `# 1. Live Token-by-Token SSE Stream
+    $("apiSnippetBox").textContent = `# 1. Live Token-by-Token SSE Stream (auto-fetches BTCUSDT when v2-Pro is active)
 curl -N -X POST ${origin}/v1/analyze/stream \\
   -H "Content-Type: application/json" \\
   -d '{"symbol":"ETHUSDT","source":"binance"}'
@@ -834,10 +836,10 @@ curl -s -X POST ${origin}/v1/analyze \\
   -H "Content-Type: application/json" \\
   -d '{"symbol":"SOLUSDT","source":"binance"}'
 
-# 3. Load Weights via API
+# 3. Switch / Load Weights via API (v2-Lite-4B or v2-Pro-4B)
 curl -s -X POST ${origin}/api/models/load \\
   -H "Content-Type: application/json" \\
-  -d '{"model_ref":"MobiusQuant/MobiusDM-v2-Lite-4B","quant":"bf16","device":"auto"}'`;
+  -d '{"model_ref":"MobiusQuant/MobiusDM-v2-Pro-4B","quant":"bf16","device":"auto"}'`;
   }
 
   async function refreshModelStatus() {
@@ -850,7 +852,8 @@ curl -s -X POST ${origin}/api/models/load \\
     const active = st.active_model;
     if (st.state === "ready" && active) {
       dot.className = "status-dot ready";
-      meta.textContent = `${active.version_tag} · ${active.quant} · ${active.device}`;
+      const btcSuffix = active.requires_btc ? " +BTC" : "";
+      meta.textContent = `${active.version_tag}${btcSuffix} · ${active.quant} · ${active.device}`;
     } else if (st.state === "loading") {
       dot.className = "status-dot loading";
       meta.textContent = `LOADING ${st.loading_target || "..."}`;
@@ -868,6 +871,17 @@ curl -s -X POST ${origin}/api/models/load \\
     const hw = st.hardware || {};
     $("mdHardware").textContent = hw.device_name || "CPU";
     $("mdVram").textContent = hw.vram_total_mb ? `${(hw.vram_allocated_mb / 1024).toFixed(2)} / ${(hw.vram_total_mb / 1024).toFixed(1)} GB` : "CPU Mode";
+    if (active) {
+      const nTok = (active.patcher && active.patcher.n_soft_tokens) || (active.requires_btc ? 97 : 65);
+      $("mdPatcher").textContent = active.requires_btc
+        ? `${nTok} Soft Tokens · Target+BTC · Single 4B`
+        : `${nTok} Soft Tokens · Single-Coin · Single 4B`;
+      if (active.requires_btc && state.bundle && !state.bundle.btc_candles_1h && !state.isRunning) {
+        loadMarket().catch(() => {});
+      }
+    } else {
+      $("mdPatcher").textContent = "65 / 97 Soft Tokens · Single 4B";
+    }
 
     const errBanner = $("mdErrorBanner");
     if (st.last_error) {
@@ -975,7 +989,10 @@ curl -s -X POST ${origin}/api/models/load \\
     $("thinkDrawer").open = true;
     setProgress(3, dict.stageInit, true);
 
-    if (!state.bundle) await loadMarket();
+    const needsBtc = !!(state.modelStatus && state.modelStatus.active_model && state.modelStatus.active_model.requires_btc);
+    if (!state.bundle || (needsBtc && (!state.bundle.btc_candles_1h || !state.bundle.btc_candles_15m))) {
+      await loadMarket();
+    }
     const payload = buildPayloadFromBundle();
 
     try {

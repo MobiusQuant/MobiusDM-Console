@@ -49,6 +49,17 @@ tags:
 
 > **About [MobiusQuant](https://www.mobiusquant.ai)** (`www.mobiusquant.ai`) — MobiusQuant is a quantitative AI research organization dedicated to **market data APIs**, **quantitative indicator research**, and **purpose-built trading foundation models**. Committed to open-source collaboration, we continuously update and release open trading models, reproducible benchmarks, and research workbenches for the community.
 
+---
+
+## MobiusDM v2 Open-Weights Family
+
+| Model | Input Modality | Soft Tokens | Best Fit | 2026 Blind OOS Highlight (`N = 200`, 80 Pairs) |
+| :--- | :--- | :---: | :--- | :--- |
+| **[`MobiusDM-v2-Lite-4B`](https://huggingface.co/MobiusQuant/MobiusDM-v2-Lite-4B)** *(This Model)* | Single-coin raw `1H + 15M` OHLCV | `65` (`0.99 MB`) | Zero-dependency single-coin ranking & broad probability calibration | **`0.5756` Mean AUC · `0.2351` Brier** · `39` active (`+0.0624R`, `PF 1.105`) |
+| **[`MobiusDM-v2-Pro-4B`](https://huggingface.co/MobiusQuant/MobiusDM-v2-Pro-4B)** *(New)* | **Target + BTC** dual-stream raw `1H + 15M` OHLCV | `97` (`2.42 MB`) | High-selectivity altcoin / cross-asset filtering & BTC macro alignment | **`26` active (`13.0%`) · `+0.2208R` · `50.0%` WR · `PF 1.417` · `+0.2801R` Filter Edge** |
+
+Both models run natively in [`MobiusDM-Console`](https://github.com/MobiusQuant/MobiusDM-Console) (`v1.1.0+`) with one-click switching in the browser.
+
 ### Community & Updates
 
 Join **MobiusQuant** to discuss local deployment, share benchmark & live-market observations, and get early access to our upcoming **Indicator Expert Mode**:

@@ -94,11 +94,11 @@ def create_app(engine_or_manager: Any | None = None) -> FastAPI:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     app = FastAPI(
-        title="MobiusDM Console — Full Web Deep-Think Quant Platform (v2-Lite)",
+        title="MobiusDM Console — Full Web Deep-Think Quant Platform (v2-Lite & v2-Pro)",
         version=__version__,
         description=(
-            "Full Web Interface + REST & Live SSE Streaming API for MobiusDM-v2-Lite-4B "
-            "(single-coin raw OHLCV 1h/15m, zero external indicators, zero standalone ONNX)."
+            "Full Web Interface + REST & Live SSE Streaming API for MobiusDM-v2-Lite-4B (single-coin raw OHLCV 1h/15m) "
+            "and MobiusDM-v2-Pro-4B (Target + BTC dual-stream raw OHLCV 1h/15m, zero external indicators, zero standalone ONNX)."
         ),
     )
 

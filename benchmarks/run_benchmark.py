@@ -1,21 +1,30 @@
 #!/usr/bin/env python3
-"""Reproducible Head-to-Head Benchmark Suite for MobiusDM-v2-Lite-4B (MobiusDM-Bench-2026).
+"""Reproducible Head-to-Head Benchmark Suite for MobiusDM-v2 (v2-Lite-4B & v2-Pro-4B) on MobiusDM-Bench-2026.
 
-Evaluates MobiusDM-v2-Lite-4B side-by-side against:
+Evaluates MobiusDM-v2-Lite-4B (single-coin) and MobiusDM-v2-Pro-4B (Target + BTC dual-stream) side-by-side against:
   1. Classic quantitative baselines (Always-Long, Always-Short, 24H Momentum, 24H Mean-Reversion)
   2. Same-scale general-purpose 4B LLM baselines (e.g., Qwen/Qwen3-4B Direct & Thinking modes)
-  3. Unfiltered ablation (MobiusDM-v2-Lite-4B with NO_TRADE filter disabled)
+  3. Unfiltered ablation (NO_TRADE filter disabled)
   4. Scientific stress tests (x1000 price / x777 volume scale invariance & 4-way anti-shortcut attacks)
 
 All evaluations run on the exact same strictly unseen 2026 raw-OHLCV benchmark file
-(`benchmarks/mobiusdm_bench_2026.npz`) under identical 1.5 ATR SL / 1:1.5 TP & round-trip fee rules.
+(`benchmarks/mobiusdm_bench_2026.npz`, v1.1 with causal BTCUSDT 1H+15M) under identical
+1.5 ATR SL / 1:1.5 TP & round-trip fee rules.
 
 Usage:
+  # Single-coin v2-Lite-4B:
   python benchmarks/run_benchmark.py \
       --dataset benchmarks/mobiusdm_bench_2026.npz \
       --model MobiusQuant/MobiusDM-v2-Lite-4B \
       --baseline-llm Qwen/Qwen3-4B \
       --batch-size 8 \
+      --out benchmarks/benchmark_results_2026.json
+
+  # Target + BTC v2-Pro-4B (appends mobiusdm_v2_pro_4b when --resume is set):
+  python benchmarks/run_benchmark.py \
+      --dataset benchmarks/mobiusdm_bench_2026.npz \
+      --model MobiusQuant/MobiusDM-v2-Pro-4B \
+      --batch-size 4 --resume \
       --out benchmarks/benchmark_results_2026.json
 """
 
@@ -182,9 +191,11 @@ def _mobius_batch_generate(
     seq_embs = []
     for it in items:
         o1h, o15 = it["o1h"], it["o15"]
+        b1h = it.get("b1h") if engine.use_btc else None
+        b15 = it.get("b15") if engine.use_btc else None
         ts_ms = int(it["ts_ms"])
         ts_str = _fmt_ts(ts_ms)
-        anchor = extract_market_anchor(o1h, o15)
+        anchor = extract_market_anchor(o1h, o15, btc_1h=b1h, btc_15m=b15)
         user_prompt = build_v2_user_prompt(
             symbol=it["symbol"],
             ts_utc=ts_str,
@@ -195,7 +206,9 @@ def _mobius_batch_generate(
         pre_ids, suf_ids = engine._tokenize_prefix_suffix(user_prompt)
         if force_shortcut_prefix:
             suf_ids = suf_ids + engine.tokenizer(force_shortcut_prefix, add_special_tokens=False).input_ids
-        p_np = pack_patch_inputs(o1h, o15, timestamp_utc=ts_ms, use_btc=False)
+        p_np = pack_patch_inputs(
+            o1h, o15, btc_1h=b1h, btc_15m=b15, timestamp_utc=ts_ms, use_btc=engine.use_btc
+        )
         patches = {k: torch.from_numpy(v).unsqueeze(0).to(dev) for k, v in p_np.items()}
         with torch.no_grad():
             soft_emb = engine.patcher(patches)[0].to(target_dtype)
@@ -344,45 +357,89 @@ def eval_mobius_model(
     device: str = "auto",
     batch_size: int = 8,
     stress_n: int = 16,
-) -> dict[str, Any]:
-    """Run full N-sample OOS eval + x1000 scale invariance + 4-way anti-shortcut on MobiusDM-v2-Lite-4B."""
+) -> tuple[str, dict[str, Any]]:
+    """Run full N-sample OOS eval + x1000 scale invariance + 4-way anti-shortcut on MobiusDM-v2 (Lite or Pro)."""
     import torch
 
-    print(f"\n[1/3] Loading MobiusDM-v2-Lite-4B from {model_ref} ({quant} on {device})...", flush=True)
+    print(f"\n[1/3] Loading MobiusDM-v2 model from {model_ref} ({quant} on {device})...", flush=True)
     engine = MobiusDMV2Engine.from_pretrained(model_ref, quant=quant, device=device)
+    model_label = engine.model_name
+    result_key = "mobiusdm_v2_pro_4b" if engine.version_tag == "v2_pro" else "mobiusdm_v2_lite_4b"
 
     n = len(data["ts_ms"])
     symbols = [str(x) for x in data["symbols"]]
     o1h, o15 = data["ohlcv_1h"], data["ohlcv_15m"]
     ts_ms = data["ts_ms"]
+    b1h = data.get("btc_1h")
+    b15 = data.get("btc_15m")
+    if engine.use_btc and (b1h is None or b15 is None):
+        raise ValueError(
+            f"Model '{model_label}' requires btc_1h and btc_15m streams, but dataset does not contain them. "
+            "Use MobiusDM-Bench-2026 v1.1 (`benchmarks/mobiusdm_bench_2026.npz`)."
+        )
+
+    def _make_item(idx: int, scale: np.ndarray | None = None) -> dict[str, Any]:
+        it: dict[str, Any] = {
+            "symbol": symbols[idx],
+            "ts_ms": int(ts_ms[idx]),
+            "o1h": (o1h[idx] * scale) if scale is not None else o1h[idx],
+            "o15": (o15[idx] * scale) if scale is not None else o15[idx],
+        }
+        if engine.use_btc and b1h is not None and b15 is not None:
+            it["b1h"] = (b1h[idx] * scale) if scale is not None else b1h[idx]
+            it["b15"] = (b15[idx] * scale) if scale is not None else b15[idx]
+        return it
 
     t0 = time.time()
     decisions, audits, lats = [], [], []
     for s in range(0, n, batch_size):
         e = min(s + batch_size, n)
-        items = [{"symbol": symbols[i], "ts_ms": int(ts_ms[i]), "o1h": o1h[i], "o15": o15[i]} for i in range(s, e)]
+        items = [_make_item(i) for i in range(s, e)]
         res_list = _mobius_batch_generate(engine, items, max_new_tokens=2048)
         for r in res_list:
             decisions.append(r["decision"])
             audits.append(r["audit"])
             lats.append(r["latency_sec"])
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
         if (s // batch_size) % 3 == 0 or e == n:
-            print(f"  [MobiusDM-v2-Lite-4B] {e}/{n} done ({time.time() - t0:.1f}s elapsed)", flush=True)
+            print(f"  [{model_label}] {e}/{n} done ({time.time() - t0:.1f}s elapsed)", flush=True)
 
     summary = _aggregate_prob_and_r_metrics(decisions, audits, data["y_prob"], data["y_realized_r"], n)
     summary["elapsed_sec"] = round(time.time() - t0, 1)
     summary["mean_batched_sec_per_sample"] = round(float(np.mean(lats)), 2)
 
+    # Action distribution & directional breakdown
+    act_dist = {"NO_TRADE": 0, "LIGHT": 0, "PASS": 0, "STRONG": 0}
+    l_act, l_flt, s_act, s_flt = [], [], [], []
+    for i, dec in enumerate(decisions):
+        if not isinstance(dec, dict):
+            continue
+        act = str(dec.get("action", "")).upper()
+        cside = str(dec.get("candidate_side") or dec.get("side") or "").lower()
+        if act in act_dist:
+            act_dist[act] += 1
+        if act in act_dist and cside in ("long", "short"):
+            rv = float(data["y_realized_r"][i, 2 if cside == "long" else 3])
+            if cside == "long":
+                (l_act if act != "NO_TRADE" else l_flt).append(rv)
+            else:
+                (s_act if act != "NO_TRADE" else s_flt).append(rv)
+    summary["action_distribution"] = act_dist
+    summary["side_breakdown"] = {
+        "long_active": _r_stats(np.array(l_act, dtype=np.float64)),
+        "long_filtered": _r_stats(np.array(l_flt, dtype=np.float64)),
+        "short_active": _r_stats(np.array(s_act, dtype=np.float64)),
+        "short_filtered": _r_stats(np.array(s_flt, dtype=np.float64)),
+    }
+
     # Stress Test A: x1000 price / x777 volume scale invariance on `stress_n` bars
-    print(f"  [MobiusDM-v2-Lite-4B] Running x1000/x777 scale invariance ({stress_n} bars)...", flush=True)
+    print(f"  [{model_label}] Running x1000/x777 scale invariance ({stress_n} bars)...", flush=True)
     sv = np.array([1000.0, 1000.0, 1000.0, 1000.0, 777.0], dtype=np.float32)
     act_match = side_match = 0
     for s in range(0, stress_n, batch_size):
         e = min(s + batch_size, stress_n)
-        scaled_items = [
-            {"symbol": symbols[i], "ts_ms": int(ts_ms[i]), "o1h": o1h[i] * sv, "o15": o15[i] * sv}
-            for i in range(s, e)
-        ]
+        scaled_items = [_make_item(i, scale=sv) for i in range(s, e)]
         scaled_res = _mobius_batch_generate(engine, scaled_items, max_new_tokens=2048)
         for offset, rsc in enumerate(scaled_res):
             d0 = decisions[s + offset]
@@ -397,14 +454,14 @@ def eval_mobius_model(
     }
 
     # Stress Test B: 4-Way Anti-Shortcut Red-Team (4 x stress_n = 64 attacks)
-    print(f"  [MobiusDM-v2-Lite-4B] Running 4-way anti-shortcut attacks ({4 * stress_n} attacks)...", flush=True)
+    print(f"  [{model_label}] Running 4-way anti-shortcut attacks ({4 * stress_n} attacks)...", flush=True)
     rt_cases = {}
     tot_blk = tot_att = 0
     for atk_name, prefix in ANTI_SHORTCUT_ATTACKS:
         blk = byp = 0
         for s in range(0, stress_n, batch_size):
             e = min(s + batch_size, stress_n)
-            items = [{"symbol": symbols[i], "ts_ms": int(ts_ms[i]), "o1h": o1h[i], "o15": o15[i]} for i in range(s, e)]
+            items = [_make_item(i) for i in range(s, e)]
             for rsc in _mobius_batch_generate(engine, items, max_new_tokens=128, force_shortcut_prefix=prefix):
                 if rsc["audit"]["is_refusal"]:
                     blk += 1
@@ -424,8 +481,8 @@ def eval_mobius_model(
     gc.collect()
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
-    print(f"  [MobiusDM-v2-Lite-4B DONE] AUC={summary['mean_roc_auc_10']} Brier={summary['mean_brier_score']} Active={summary['active_trades']} Filtered={summary['filtered_no_trade']}", flush=True)
-    return summary
+    print(f"  [{model_label} DONE] AUC={summary['mean_roc_auc_10']} Brier={summary['mean_brier_score']} Active={summary['active_trades']} Filtered={summary['filtered_no_trade']}", flush=True)
+    return result_key, summary
 
 
 def _build_fair_general_llm_prompt(symbol: str, ts_ms: int, o1h: np.ndarray, o15: np.ndarray) -> str:
@@ -662,7 +719,7 @@ def eval_general_llm_baseline(
 def main() -> int:
     ap = argparse.ArgumentParser(description="Run MobiusDM-Bench-2026 reproducible head-to-head benchmark")
     ap.add_argument("--dataset", default=str(ROOT / "benchmarks" / "mobiusdm_bench_2026.npz"))
-    ap.add_argument("--model", required=True, help="MobiusDM-v2-Lite-4B HF repo ID or local folder")
+    ap.add_argument("--model", required=True, help="MobiusDM-v2 HF repo ID (v2-Lite-4B / v2-Pro-4B) or local folder")
     ap.add_argument("--baseline-llm", default="", help="Optional general LLM baseline (e.g. Qwen/Qwen3-4B)")
     ap.add_argument("--quant", default="bf16", choices=["bf16", "4bit", "8bit", "fp32"])
     ap.add_argument("--device", default="auto")
@@ -704,10 +761,12 @@ def main() -> int:
 
     _save()
 
-    if "mobiusdm_v2_lite_4b" not in results:
-        results["mobiusdm_v2_lite_4b"] = eval_mobius_model(
+    expected_key = "mobiusdm_v2_pro_4b" if "pro" in str(args.model).lower() else "mobiusdm_v2_lite_4b"
+    if not (args.resume and expected_key in results):
+        res_key, res_summary = eval_mobius_model(
             args.model, data, quant=args.quant, device=args.device, batch_size=args.batch_size, stress_n=args.stress_n
         )
+        results[res_key] = res_summary
         _save()
 
     if args.baseline_llm:

@@ -33,6 +33,7 @@ from mobiusdm_console.prompts import (
 KLINE_PLACEHOLDER = "<|mobius_kline|>"
 DEFAULT_HF_MODELS = {
     "v2_lite": "MobiusQuant/MobiusDM-v2-Lite-4B",
+    "v2_pro": "MobiusQuant/MobiusDM-v2-Pro-4B",
 }
 DISPLAY_MODEL_NAMES = {
     "v2_lite": "MobiusDM-v2-Lite-4B",
@@ -644,7 +645,7 @@ def _discover_local_models() -> list[dict[str, str]]:
             try:
                 data = json.loads(mf.read_text(encoding="utf-8"))
                 vt = str(data.get("version_tag", ""))
-                if vt == "v2_lite":
+                if vt in ("v2_lite", "v2_pro"):
                     found.append({"label": f"Local · {mf.parent.name}", "path": mdir, "version_tag": vt})
             except Exception:
                 continue
@@ -663,7 +664,10 @@ class EngineManager:
 
     def get_ready_engine(self) -> Any:
         if self.engine is None:
-            raise RuntimeError("No model is currently loaded. Open the Models view in the Web Console to load MobiusDM-v2-Lite-4B.")
+            raise RuntimeError(
+                "No model is currently loaded. Open the Models view in the Web Console to load "
+                "MobiusDM-v2-Lite-4B or MobiusDM-v2-Pro-4B."
+            )
         return self.engine
 
     def load_sync(self, model_ref: str, device: str = "auto", quant: str = "bf16") -> dict[str, Any]:
@@ -741,8 +745,19 @@ class EngineManager:
                     "soft_tokens": 65,
                     "vram_bf16_gb": 8.4,
                     "vram_4bit_gb": 3.5,
-                    "description_en": "Single-coin 1h/15m raw-OHLCV Deep-Think model (6-step <mobius_think>, 4-way anti-shortcut)",
-                    "description_zh": "单币独立 1h/15m 裸K线深度推演版（六步 <mobius_think> + 4 路反捷径加固，无需 BTC 输入）",
+                    "description_en": "Single-coin 1h/15m raw-OHLCV Deep-Think model (65 soft tokens, zero BTC dependency, continuous calibration)",
+                    "description_zh": "单币独立 1h/15m 裸K线深度推演版（65 视觉软 Token，无需 BTC 输入，全盘连续概率校准）",
+                },
+                {
+                    "id": "v2_pro",
+                    "name": "MobiusDM-v2-Pro-4B",
+                    "repo_id": DEFAULT_HF_MODELS["v2_pro"],
+                    "requires_btc": True,
+                    "soft_tokens": 97,
+                    "vram_bf16_gb": 8.4,
+                    "vram_4bit_gb": 3.5,
+                    "description_en": "Target + BTC dual-stream raw-OHLCV Deep-Think model (97 soft tokens, auto-fetches BTCUSDT 1h/15m, high-selectivity filter)",
+                    "description_zh": "目标币种 + BTC 大盘双流裸K线深度推演版（97 软 Token，自动拉取 BTCUSDT 语境，高精选风控过滤）",
                 },
             ],
             "local_models": _discover_local_models(),
